@@ -323,7 +323,7 @@ cmd_test() {
     fi
 
     say "waiting for ssh on port $VM_PORT"
-    wait_port 60 || die "nothing is listening on port $VM_PORT"
+    wait_port 60 || die "nothing is listening on port $VM_PORT - is sshd enabled in the VM?"
     info "you will be asked for the VM password a few times"
 
     say "installing git in the VM"

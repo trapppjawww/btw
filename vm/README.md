@@ -24,8 +24,17 @@ everything this harness needs.
 - btrfs snapshots, if archinstall offers them - otherwise `bootstrap.sh` skips
   the snapper units and `check.sh` reports them as a note
 
-Shut the VM down when the install finishes, then take a snapshot of the clean
-system:
+The harness reaches the VM over SSH, and archinstall does not enable sshd, so
+once the install finishes, boot the new system with a window and turn it on:
+
+```bash
+./vm/vm.sh boot --display
+# log in at the console, then:
+sudo systemctl enable --now sshd
+sudo poweroff
+```
+
+Shut the VM down, then take a snapshot of the clean system:
 
 ```bash
 ./vm/vm.sh snapshot create clean
