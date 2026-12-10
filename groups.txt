@@ -1,0 +1,16 @@
+# groups.txt
+#
+# Supplementary groups your user must be in. bootstrap.sh adds you with
+# `usermod -aG`; check.sh verifies membership.
+#
+# Log out and back in after bootstrap adds one - group membership is only
+# picked up at login.
+#
+# kvm: KVM device access. Arch's udev rule currently makes /dev/kvm mode 0666,
+# so this is belt and braces rather than a hard requirement today.
+#
+# sudo access (wheel) is deliberately NOT here: bootstrap.sh needs sudo to run
+# at all, and silently adding a user to the sudo group is a privilege change
+# that belongs to the install, not to a dotfiles script.
+
+kvm

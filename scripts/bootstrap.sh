@@ -5,8 +5,10 @@
 #   ./scripts/bootstrap.sh --yes    # no prompts
 #
 # Run as your normal user; it calls sudo where it needs root. Safe to re-run:
-# packages use --needed, service enables are idempotent, and link.sh only
-# fixes what is wrong.
+# packages use --needed, service enables and group adds are idempotent, and
+# link.sh only fixes what is wrong.
+#
+# It assumes you already have sudo, and it does not add you to the sudo group.
 
 set -euo pipefail
 
@@ -24,9 +26,9 @@ confirm() {
     [[ "$reply" == [yY] ]]
 }
 
-# --- 1/6 pacman.conf --------------------------------------------------------
+# --- 1/7 pacman.conf --------------------------------------------------------
 # First, because multilib has to be on before steam can be installed.
-step "1/6 pacman.conf"
+step "1/7 pacman.conf"
 if [ -f /etc/pacman.conf ] && ! cmp -s "$REPO/etc/pacman.conf" /etc/pacman.conf; then
     note "diff (/etc/pacman.conf -> repo):"
     diff -u /etc/pacman.conf "$REPO/etc/pacman.conf" | sed 's/^/   /' || true
@@ -41,14 +43,14 @@ else
     note "already matches"
 fi
 
-# --- 2/6 packages -----------------------------------------------------------
-step "2/6 packages"
+# --- 2/7 packages -----------------------------------------------------------
+step "2/7 packages"
 mapfile -t pkgs < <(list "$REPO/packages/pacman.txt")
 note "${#pkgs[@]} packages from packages/pacman.txt"
 sudo pacman -Syu --needed "${pkgs[@]}"
 
-# --- 3/6 services -----------------------------------------------------------
-step "3/6 services"
+# --- 3/7 services -----------------------------------------------------------
+step "3/7 services"
 while read -r unit; do
     case "$unit" in
         snapper-*)
@@ -85,9 +87,25 @@ else
     list "$REPO/services/user.txt" | sed 's/^/   /'
 fi
 
-# --- 4/6 ly -----------------------------------------------------------------
+# --- 4/7 groups -------------------------------------------------------------
+step "4/7 groups"
+me="$(id -un)"
+while read -r group; do
+    if ! getent group "$group" >/dev/null; then
+        note "skip $group - no such group on this system"
+        continue
+    fi
+    if id -nG "$me" | tr ' ' '\n' | grep -qx "$group"; then
+        note "ok   $group"
+    else
+        sudo usermod -aG "$group" "$me"
+        note "on   $group - log out and back in for it to take effect"
+    fi
+done < <(list "$REPO/groups.txt")
+
+# --- 5/7 ly -----------------------------------------------------------------
 # ly ships allow_empty_password = true, which lets an empty password log in.
-step "4/6 ly"
+step "5/7 ly"
 if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
     note "already set"
 else
@@ -100,8 +118,8 @@ else
     fi
 fi
 
-# --- 5/6 dconf --------------------------------------------------------------
-step "5/6 dconf settings"
+# --- 6/7 dconf --------------------------------------------------------------
+step "6/7 dconf settings"
 if command -v dconf >/dev/null; then
     dconf load / < "$REPO/settings/dconf.ini"
     note "loaded settings/dconf.ini"
@@ -109,8 +127,8 @@ else
     note "dconf not installed - skipped"
 fi
 
-# --- 6/6 dotfiles -----------------------------------------------------------
-step "6/6 dotfiles"
+# --- 7/7 dotfiles -----------------------------------------------------------
+step "7/7 dotfiles"
 "$REPO/scripts/link.sh"
 
 # --- manual -----------------------------------------------------------------
@@ -120,7 +138,8 @@ cat <<'EOF'
      git clone https://aur.archlinux.org/brave-origin-bin.git
      cd brave-origin-bin && makepkg -fcsi
 
-   Then log out and back in. gnome-keyring is unlocked by PAM at login and
-   gcr-ssh-agent loads your SSH keys from it. Check with:
+   Then log out and back in. gnome-keyring is unlocked by PAM at login,
+   gcr-ssh-agent loads your SSH keys from it, and any group added above
+   takes effect. Check with:
      ssh-add -l
 EOF

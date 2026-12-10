@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# Throwaway-VM harness for testing scripts/bootstrap.sh on a clean Arch install.
+#
+# Nothing here touches the host's dotfiles. The disk, ISO and firmware vars
+# live in $VM_DIR (default ~/vm), outside the repo. See vm/README.md.
+
+set -euo pipefail
+
+VM_DIR="${VM_DIR:-$HOME/vm}"
+VM_NAME="${VM_NAME:-arch-test}"
+VM_DISK="$VM_DIR/$VM_NAME.qcow2"
+VM_VARS="$VM_DIR/OVMF_VARS.fd"
+VM_PID="$VM_DIR/$VM_NAME.pid"
+VM_KNOWN="$VM_DIR/known_hosts"
+VM_ISO="${VM_ISO:-$VM_DIR/archlinux-x86_64.iso}"
+VM_PORT="${VM_PORT:-2222}"
+VM_USER="${VM_USER:-trapppjawww}"
+VM_MEM="${VM_MEM:-6G}"
+VM_CPUS="${VM_CPUS:-4}"
+VM_DISK_SIZE="${VM_DISK_SIZE:-40G}"
+OVMF_CODE="${OVMF_CODE:-/usr/share/edk2/x64/OVMF_CODE.fd}"
+OVMF_VARS_SRC="${OVMF_VARS_SRC:-/usr/share/edk2/x64/OVMF_VARS.fd}"
+REPO_URL="${REPO_URL:-https://github.com/trapppjawww/btw.git}"
+ISO_BASE="${ISO_BASE:-https://geo.mirror.pkgbuild.com/iso/latest}"
+DRY="${VM_DRY_RUN:-0}"
+
+say()  { printf '\n== %s\n' "$*"; }
+info() { printf '   %s\n' "$*"; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    cat <<'EOF'
+usage: vm.sh <command>
+
+  create              download and verify the ISO, create the disk
+  install             boot the ISO in a window, run archinstall by hand
+  snapshot create     snapshot the installed system (VM must be off)
+  snapshot revert     roll back to a snapshot (VM must be off)
+  snapshot list       list snapshots
+  boot [--display]    boot the installed system, headless by default
+  test                run bootstrap.sh and check.sh in the VM, twice
+  ssh                 shell into the VM
+  destroy             delete the disk and firmware vars
+
+environment:
+  VM_DIR VM_NAME VM_ISO VM_PORT VM_USER VM_MEM VM_CPUS VM_DISK_SIZE
+  OVMF_CODE OVMF_VARS_SRC REPO_URL ISO_BASE
+  VM_DRY_RUN=1        print what would run instead of running it
+EOF
+}
+
+run() {
+    if [ "$DRY" = 1 ]; then
+        printf '   would run: %s\n' "$*"
+    else
+        "$@"
+    fi
+}
+
+# Prerequisites. Tolerant of a dry run, so the plan can be inspected on a host
+# that has none of the tooling yet.
+require() {
+    if command -v "$1" >/dev/null 2>&1; then
+        return 0
+    fi
+    if [ "$DRY" = 1 ]; then
+        printf '   note: %s is not installed - see packages/pacman.txt\n' "$1"
+        return 0
+    fi
+    die "$1 not found - it should be in packages/pacman.txt"
+}
+
+need_file() {
+    if [ -f "$1" ]; then
+        return 0
+    fi
+    if [ "$DRY" = 1 ]; then
+        printf '   note: %s does not exist yet\n' "$1"
+        return 0
+    fi
+    die "missing $1 - $2"
+}
+
+running() {
+    [ -f "$VM_PID" ] || return 1
+    kill -0 "$(cat "$VM_PID")" 2>/dev/null
+}
+
+qemu_common() {
+    printf '%s\n' \
+        -enable-kvm -cpu host \
+        -smp "$VM_CPUS" -m "$VM_MEM" \
+        -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+        -drive "if=pflash,format=raw,file=$VM_VARS" \
+        -drive "file=$VM_DISK,if=virtio,format=qcow2" \
+        -net "user,hostfwd=tcp::$VM_PORT-:22"
+}
+
+vm_ssh() {
+    if [ "$DRY" = 1 ]; then
+        printf '   would ssh: %s\n' "$*"
+        return 0
+    fi
+    ssh -t \
+        -o StrictHostKeyChecking=accept-new \
+        -o UserKnownHostsFile="$VM_KNOWN" \
+        -p "$VM_PORT" "$VM_USER@localhost" "$@"
+}
+
+# Wait for the forwarded port to accept connections. Probing the port rather
+# than ssh itself means this works whether or not key auth is set up.
+wait_port() {
+    if [ "$DRY" = 1 ]; then
+        return 0
+    fi
+    local tries="${1:-60}" i
+    for i in $(seq 1 "$tries"); do
+        if (exec 3<>"/dev/tcp/127.0.0.1/$VM_PORT") 2>/dev/null; then
+            return 0
+        fi
+        sleep 5
+    done
+    return 1
+}
+
+# --- create -----------------------------------------------------------------
+cmd_create() {
+    require qemu-img
+    require qemu-system-x86_64
+    require curl
+    need_file "$OVMF_CODE" "install edk2-ovmf"
+    need_file "$OVMF_VARS_SRC" "install edk2-ovmf"
+    run mkdir -p "$VM_DIR"
+
+    if [ ! -f "$VM_ISO" ]; then
+        say "downloading the Arch ISO"
+        run curl -L --fail -o "$VM_ISO" "$ISO_BASE/archlinux-x86_64.iso"
+        run curl -L --fail -o "$VM_ISO.sha256" "$ISO_BASE/archlinux-x86_64.iso.sha256"
+    fi
+
+    say "verifying the ISO"
+    if [ "$DRY" = 1 ]; then
+        info "would check $(basename "$VM_ISO") against its .sha256"
+    else
+        ( cd "$VM_DIR" && sha256sum -c "$(basename "$VM_ISO").sha256" )
+    fi
+
+    if [ -f "$VM_DISK" ]; then
+        info "disk already exists: $VM_DISK"
+    else
+        say "creating the disk"
+        run qemu-img create -f qcow2 "$VM_DISK" "$VM_DISK_SIZE"
+    fi
+
+    if [ ! -f "$VM_VARS" ]; then
+        say "copying UEFI vars"
+        run cp "$OVMF_VARS_SRC" "$VM_VARS"
+    fi
+
+    say "next"
+    info "./vm/vm.sh install    # boot the ISO and run archinstall by hand"
+}
+
+# --- install ----------------------------------------------------------------
+cmd_install() {
+    require qemu-system-x86_64
+    need_file "$VM_ISO" "run: ./vm/vm.sh create"
+    need_file "$VM_DISK" "run: ./vm/vm.sh create"
+
+    say "booting the ISO in a window - install Arch, then shut down"
+    info "pick UEFI, create the user $VM_USER with sudo, and take btrfs"
+    info "snapshots if archinstall offers them, so the snapper units get exercised"
+
+    mapfile -t common < <(qemu_common)
+    run qemu-system-x86_64 "${common[@]}" -cdrom "$VM_ISO" -boot d -display gtk
+}
+
+# --- boot -------------------------------------------------------------------
+cmd_boot() {
+    require qemu-system-x86_64
+    need_file "$VM_DISK" "run: ./vm/vm.sh create"
+
+    if running; then
+        info "already running (pid $(cat "$VM_PID"))"
+        return 0
+    fi
+
+    mapfile -t common < <(qemu_common)
+    if [ "${1:-}" = "--display" ]; then
+        run qemu-system-x86_64 "${common[@]}" -display gtk
+    else
+        run qemu-system-x86_64 "${common[@]}" -display none -daemonize -pidfile "$VM_PID"
+    fi
+}
+
+# --- snapshot ---------------------------------------------------------------
+cmd_snapshot() {
+    require qemu-img
+    need_file "$VM_DISK" "run: ./vm/vm.sh create"
+    if running; then
+        die "shut the VM down first - snapshots need the disk offline"
+    fi
+
+    case "${1:-}" in
+        create) run qemu-img snapshot -c "${2:-clean}" "$VM_DISK" ;;
+        revert) run qemu-img snapshot -a "${2:-clean}" "$VM_DISK" ;;
+        list)   run qemu-img snapshot -l "$VM_DISK" ;;
+        *)      die "usage: vm.sh snapshot {create|revert|list} [name]" ;;
+    esac
+}
+
+# --- test -------------------------------------------------------------------
+cmd_test() {
+    require ssh
+    need_file "$VM_DISK" "run: ./vm/vm.sh create"
+
+    if ! running; then
+        say "booting the VM"
+        cmd_boot
+    fi
+
+    say "waiting for ssh on port $VM_PORT"
+    wait_port 60 || die "nothing is listening on port $VM_PORT"
+    info "you will be asked for the VM password a few times"
+
+    say "installing git in the VM"
+    vm_ssh "sudo pacman -S --needed --noconfirm git"
+
+    say "cloning $REPO_URL"
+    vm_ssh "rm -rf ~/dotfiles && git clone --depth 1 $REPO_URL ~/dotfiles"
+
+    say "pass 1: bootstrap.sh"
+    vm_ssh "cd ~/dotfiles && ./scripts/bootstrap.sh --yes"
+
+    say "pass 1: check.sh"
+    vm_ssh "cd ~/dotfiles && ./scripts/check.sh"
+
+    say "pass 2: bootstrap.sh again, to prove it is idempotent"
+    vm_ssh "cd ~/dotfiles && ./scripts/bootstrap.sh --yes"
+
+    say "pass 2: check.sh"
+    vm_ssh "cd ~/dotfiles && ./scripts/check.sh"
+
+    say "done"
+    info "revert with: ./vm/vm.sh snapshot revert clean"
+}
+
+# --- destroy ----------------------------------------------------------------
+cmd_destroy() {
+    if running; then
+        die "shut the VM down first"
+    fi
+
+    say "this deletes $VM_DISK and $VM_VARS"
+    local reply
+    read -r -p "   type YES to continue: " reply
+    if [ "$reply" != YES ]; then
+        info "aborted, nothing changed"
+        return 0
+    fi
+    run rm -f "$VM_DISK" "$VM_VARS" "$VM_PID" "$VM_KNOWN"
+}
+
+# --- dispatch ---------------------------------------------------------------
+case "${1:-}" in
+    create)   shift; cmd_create "$@" ;;
+    install)  shift; cmd_install "$@" ;;
+    boot)     shift; cmd_boot "$@" ;;
+    snapshot) shift; cmd_snapshot "$@" ;;
+    test)     shift; cmd_test "$@" ;;
+    ssh)      shift; vm_ssh "$@" ;;
+    destroy)  shift; cmd_destroy "$@" ;;
+    ""|help|-h|--help) usage ;;
+    *) die "unknown command: $1 (try: vm.sh help)" ;;
+esac

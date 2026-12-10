@@ -33,9 +33,19 @@ if [ -z "$missing" ] && [ -z "$extra" ]; then
     good "$(printf '%s\n' "$manifest" | wc -l) packages match"
 fi
 
-# --- services ---------------------------------------------------------------
+# --- system services --------------------------------------------------------
 echo "== system services"
 while read -r unit; do
+    case "$unit" in
+        snapper-*)
+            # bootstrap.sh skips these when snapper was never configured, so
+            # reporting them as drift here would be a false alarm.
+            if [ -z "$(ls -A /etc/snapper/configs 2>/dev/null)" ]; then
+                note "$unit skipped - no /etc/snapper/configs"
+                continue
+            fi
+            ;;
+    esac
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
         good "$unit"
     else
@@ -55,6 +65,19 @@ if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
 else
     note "no user session - skipped"
 fi
+
+# --- groups -----------------------------------------------------------------
+echo "== groups"
+me="$(id -un)"
+while read -r group; do
+    if ! getent group "$group" >/dev/null; then
+        note "$group does not exist on this system"
+    elif id -nG "$me" | tr ' ' '\n' | grep -qx "$group"; then
+        good "$group"
+    else
+        bad "$me is not in group $group"
+    fi
+done < <(list "$REPO/groups.txt")
 
 # --- dotfiles ---------------------------------------------------------------
 echo "== dotfiles"
@@ -100,7 +123,9 @@ if command -v dconf >/dev/null; then
             drift=1
         fi
     done < "$REPO/settings/dconf.ini"
-    [ "$drift" -eq 0 ] && good "keys present"
+    if [ "$drift" -eq 0 ]; then
+        good "keys present"
+    fi
 else
     note "dconf not installed - skipped"
 fi

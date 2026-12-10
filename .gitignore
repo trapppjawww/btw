@@ -21,3 +21,12 @@
 .bash_history
 *.keyring
 *.token
+
+# VM test artifacts. They live in ~/vm by default, but in case VM_DIR is ever
+# pointed inside the repo.
+vm/*.qcow2
+vm/*.iso
+vm/*.sha256
+vm/*.fd
+vm/*.pid
+vm/known_hosts
