@@ -13,6 +13,7 @@ VM_VARS="$VM_DIR/OVMF_VARS.fd"
 VM_PID="$VM_DIR/$VM_NAME.pid"
 VM_KNOWN="$VM_DIR/known_hosts"
 VM_ISO="${VM_ISO:-$VM_DIR/archlinux-x86_64.iso}"
+VM_SUMS="${VM_SUMS:-$VM_DIR/sha256sums.txt}"
 VM_PORT="${VM_PORT:-2222}"
 VM_USER="${VM_USER:-trapppjawww}"
 VM_MEM="${VM_MEM:-6G}"
@@ -61,7 +62,7 @@ usage: vm.sh <command>
   destroy             delete the disk and firmware vars
 
 environment:
-  VM_DIR VM_NAME VM_ISO VM_PORT VM_USER VM_MEM VM_CPUS VM_DISK_SIZE
+  VM_DIR VM_NAME VM_ISO VM_SUMS VM_PORT VM_USER VM_MEM VM_CPUS VM_DISK_SIZE
   OVMF_CODE OVMF_VARS_SRC REPO_URL ISO_BASE
   VM_DRY_RUN=1        print what would run instead of running it
 EOF
@@ -187,14 +188,19 @@ cmd_create() {
     if [ ! -f "$VM_ISO" ]; then
         say "downloading the Arch ISO"
         run curl -L --fail -o "$VM_ISO" "$ISO_BASE/archlinux-x86_64.iso"
-        run curl -L --fail -o "$VM_ISO.sha256" "$ISO_BASE/archlinux-x86_64.iso.sha256"
+    fi
+
+    # Arch publishes one sha256sums.txt covering the whole directory, not a
+    # per-file .sha256, so fetch it independently of the ISO.
+    if [ ! -f "$VM_SUMS" ]; then
+        run curl -L --fail -o "$VM_SUMS" "$ISO_BASE/sha256sums.txt"
     fi
 
     say "verifying the ISO"
     if [ "$DRY" = 1 ]; then
-        info "would check $(basename "$VM_ISO") against its .sha256"
+        info "would check $(basename "$VM_ISO") against $(basename "$VM_SUMS")"
     else
-        ( cd "$VM_DIR" && sha256sum -c "$(basename "$VM_ISO").sha256" )
+        ( cd "$VM_DIR" && awk -v f="$(basename "$VM_ISO")" '$2 == f' "$VM_SUMS" | sha256sum -c - )
     fi
 
     if [ -f "$VM_DISK" ]; then
