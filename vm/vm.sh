@@ -190,17 +190,24 @@ vm_ssh() {
         -p "$VM_PORT" "$VM_USER@localhost" "$@"
 }
 
-# Wait for the forwarded port to accept connections. Probing the port rather
-# than ssh itself means this works whether or not key auth is set up.
-wait_port() {
+# Wait until something actually speaks SSH on the forwarded port. QEMU's
+# user-mode forwarding accepts the connection itself, so probing the port says
+# nothing about the guest - reading the banner does, and it needs no
+# authentication.
+wait_ssh() {
     if [ "$DRY" = 1 ]; then
         return 0
     fi
-    local tries="${1:-60}" i
+    local tries="${1:-60}" i banner
     for i in $(seq 1 "$tries"); do
-        if (exec 3<>"/dev/tcp/127.0.0.1/$VM_PORT") 2>/dev/null; then
-            return 0
-        fi
+        banner="$( (
+            exec 3<>"/dev/tcp/127.0.0.1/$VM_PORT" &&
+            read -r -t 5 banner <&3 &&
+            printf '%s' "$banner"
+        ) 2>/dev/null || true )"
+        case "$banner" in
+            SSH-*) return 0 ;;
+        esac
         sleep 5
     done
     return 1
@@ -323,7 +330,7 @@ cmd_test() {
     fi
 
     say "waiting for ssh on port $VM_PORT"
-    wait_port 60 || die "nothing is listening on port $VM_PORT - is sshd enabled in the VM?"
+    wait_ssh 60 || die "nothing is speaking SSH on port $VM_PORT - is sshd enabled in the VM?"
     info "you will be asked for the VM password a few times"
 
     say "installing git in the VM"
