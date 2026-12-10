@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Restore this setup on a fresh Arch install.
+#
+#   ./scripts/bootstrap.sh          # prompts before overwriting /etc files
+#   ./scripts/bootstrap.sh --yes    # no prompts
+#
+# Run as your normal user; it calls sudo where it needs root. Safe to re-run:
+# packages use --needed, service enables are idempotent, and link.sh only
+# fixes what is wrong.
+
+set -euo pipefail
+
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ASSUME_YES=0
+[ "${1:-}" = "--yes" ] && ASSUME_YES=1
+
+step() { printf '\n== %s\n' "$*"; }
+note() { printf '   %s\n' "$*"; }
+list() { grep -vE '^[[:space:]]*(#|$)' "$1"; }
+confirm() {
+    [ "$ASSUME_YES" -eq 1 ] && return 0
+    local reply
+    read -r -p "   $1 [y/N] " reply
+    [[ "$reply" == [yY] ]]
+}
+
+# --- 1/6 pacman.conf --------------------------------------------------------
+# First, because multilib has to be on before steam can be installed.
+step "1/6 pacman.conf"
+if [ -f /etc/pacman.conf ] && ! cmp -s "$REPO/etc/pacman.conf" /etc/pacman.conf; then
+    note "diff (/etc/pacman.conf -> repo):"
+    diff -u /etc/pacman.conf "$REPO/etc/pacman.conf" | sed 's/^/   /' || true
+    if confirm "overwrite /etc/pacman.conf?"; then
+        sudo cp -a /etc/pacman.conf "/etc/pacman.conf.bak.$(date +%F-%H%M%S)"
+        sudo install -m 644 "$REPO/etc/pacman.conf" /etc/pacman.conf
+        note "installed, backup kept"
+    else
+        note "skipped - without multilib, steam will not install"
+    fi
+else
+    note "already matches"
+fi
+
+# --- 2/6 packages -----------------------------------------------------------
+step "2/6 packages"
+mapfile -t pkgs < <(list "$REPO/packages/pacman.txt")
+note "${#pkgs[@]} packages from packages/pacman.txt"
+sudo pacman -Syu --needed "${pkgs[@]}"
+
+# --- 3/6 services -----------------------------------------------------------
+step "3/6 services"
+while read -r unit; do
+    case "$unit" in
+        snapper-*)
+            if [ -z "$(ls -A /etc/snapper/configs 2>/dev/null)" ]; then
+                note "skip $unit - no /etc/snapper/configs, set snapper up first"
+                continue
+            fi
+            ;;
+    esac
+    if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+        note "ok   $unit"
+    else
+        sudo systemctl enable --now "$unit"
+        note "on   $unit"
+    fi
+done < <(list "$REPO/services/system.txt")
+
+if [ -e /etc/systemd/system/display-manager.service ]; then
+    note "WARNING: another display manager is enabled - disable it, or ly@tty1 loses"
+fi
+
+printf '\n   -- user services --\n'
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && systemctl --user status >/dev/null 2>&1; then
+    while read -r unit; do
+        if systemctl --user is-enabled --quiet "$unit" 2>/dev/null; then
+            note "ok   $unit"
+        else
+            systemctl --user enable --now "$unit"
+            note "on   $unit"
+        fi
+    done < <(list "$REPO/services/user.txt")
+else
+    note "no systemd user session - enable these after logging in:"
+    list "$REPO/services/user.txt" | sed 's/^/   /'
+fi
+
+# --- 4/6 ly -----------------------------------------------------------------
+# ly ships allow_empty_password = true, which lets an empty password log in.
+step "4/6 ly"
+if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
+    note "already set"
+else
+    sudo sed -i 's/^allow_empty_password = true$/allow_empty_password = false/' /etc/ly/config.ini
+    if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
+        note "allow_empty_password = false"
+    else
+        note "FAILED - check /etc/ly/config.ini by hand"
+        exit 1
+    fi
+fi
+
+# --- 5/6 dconf --------------------------------------------------------------
+step "5/6 dconf settings"
+if command -v dconf >/dev/null; then
+    dconf load / < "$REPO/settings/dconf.ini"
+    note "loaded settings/dconf.ini"
+else
+    note "dconf not installed - skipped"
+fi
+
+# --- 6/6 dotfiles -----------------------------------------------------------
+step "6/6 dotfiles"
+"$REPO/scripts/link.sh"
+
+# --- manual -----------------------------------------------------------------
+step "left to do by hand"
+cat <<'EOF'
+   AUR packages (packages/aur.txt):
+     git clone https://aur.archlinux.org/brave-origin-bin.git
+     cd brave-origin-bin && makepkg -fcsi
+
+   Then log out and back in. gnome-keyring is unlocked by PAM at login and
+   gcr-ssh-agent loads your SSH keys from it. Check with:
+     ssh-add -l
+EOF

@@ -1,0 +1,78 @@
+# packages/pacman.txt
+#
+# Repo packages installed by scripts/bootstrap.sh (`pacman -Syu --needed`).
+# Generated from `pacman -Qqe` on 2026-12-09.
+#
+# AUR packages are NOT here - see packages/aur.txt.
+#
+# Deliberate additions beyond a stock Arch + niri install:
+#   brightnessctl  - niri brightness keybinds and ly F5/F6
+#   gnome-keyring  - secret store; gcr-ssh-agent loads SSH keys from it
+#   github-cli     - repo management only, not needed at runtime
+#   playerctl      - niri media keybinds (otherwise only a waybar dependency)
+
+alacritty
+amd-ucode
+base
+bluez
+bluez-utils
+brightnessctl
+btrfs-progs
+chromium
+cups
+cups-pk-helper
+debugedit
+discord
+efibootmgr
+fakeroot
+fuzzel
+ghostscript
+git
+github-cli
+gnome-keyring
+gnu-free-fonts
+gst-plugin-pipewire
+htop
+less
+libpulse
+libva-nvidia-driver
+linux
+linux-firmware
+lvm2
+ly
+mako
+mkinitcpio
+nano
+neovim
+networkmanager
+network-manager-applet
+niri
+ntsync-autoload
+nvidia-open
+opencode
+otf-font-awesome
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+playerctl
+smartmontools
+snapper
+steam
+sudo
+swaybg
+swayidle
+swaylock
+system-config-printer
+tmux
+ufw
+waybar
+wget
+wireplumber
+woff2-font-awesome
+wpa_supplicant
+xdg-desktop-portal-gnome
+xdg-utils
+xorg-xwayland
+xwayland-satellite
+zram-generator

@@ -1,0 +1,12 @@
+# services/user.txt - enabled with `systemctl --user enable --now`
+#
+# gcr-ssh-agent.socket is the SSH agent. gnome-keyring, unlocked by PAM at
+# login, feeds it the keys in ~/.ssh. SSH_AUTH_SOCK is exported from .bashrc,
+# because niri passes its own environment to the apps it spawns.
+
+gcr-ssh-agent.socket
+p11-kit-server.socket
+pipewire-pulse.socket
+pipewire.socket
+wireplumber.service
+xdg-user-dirs.service

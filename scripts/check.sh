@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Report drift between this machine and the repo. Changes nothing.
+#
+# Exit status 0 = clean, 1 = drift found.
+
+set -uo pipefail
+
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+issues=0
+
+list() { grep -vE '^[[:space:]]*(#|$)' "$1"; }
+bad()  { printf '   FAIL %s\n' "$*"; issues=$((issues + 1)); }
+note() { printf '   note %s\n' "$*"; }
+good() { printf '   ok   %s\n' "$*"; }
+
+# --- packages ---------------------------------------------------------------
+echo "== packages"
+installed="$(pacman -Qq | sort)"   # everything present, dependencies included
+explicit="$(pacman -Qqe | sort)"  # only what was installed on purpose
+manifest="$(list "$REPO/packages/pacman.txt" | sort)"
+known="$( { list "$REPO/packages/pacman.txt"; list "$REPO/packages/aur.txt" | awk '{print $1}'; } | sort -u )"
+
+missing="$(comm -23 <(printf '%s\n' "$manifest") <(printf '%s\n' "$installed"))"
+extra="$(comm -13 <(printf '%s\n' "$known") <(printf '%s\n' "$explicit"))"
+
+if [ -n "$missing" ]; then
+    bad "in manifest, not installed: $(printf '%s' "$missing" | tr '\n' ' ')"
+fi
+if [ -n "$extra" ]; then
+    bad "installed, not in manifest: $(printf '%s' "$extra" | tr '\n' ' ')"
+fi
+if [ -z "$missing" ] && [ -z "$extra" ]; then
+    good "$(printf '%s\n' "$manifest" | wc -l) packages match"
+fi
+
+# --- services ---------------------------------------------------------------
+echo "== system services"
+while read -r unit; do
+    if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+        good "$unit"
+    else
+        bad "$unit is not enabled"
+    fi
+done < <(list "$REPO/services/system.txt")
+
+echo "== user services"
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    while read -r unit; do
+        if systemctl --user is-enabled --quiet "$unit" 2>/dev/null; then
+            good "$unit"
+        else
+            bad "$unit is not enabled"
+        fi
+    done < <(list "$REPO/services/user.txt")
+else
+    note "no user session - skipped"
+fi
+
+# --- dotfiles ---------------------------------------------------------------
+echo "== dotfiles"
+while IFS= read -r -d '' file; do
+    rel="${file#"$REPO/home"/}"
+    dest="$HOME/$rel"
+    if [ -L "$dest" ] && [ "$(readlink -- "$dest")" = "$file" ]; then
+        good "$rel"
+    elif [ -e "$dest" ]; then
+        if cmp -s "$file" "$dest"; then
+            note "$rel matches but is not a symlink - run scripts/link.sh"
+        else
+            bad "$rel differs from the repo"
+        fi
+    else
+        bad "$rel is missing"
+    fi
+done < <(find "$REPO/home" -type f -print0 | sort -z)
+
+# --- /etc -------------------------------------------------------------------
+echo "== /etc"
+while IFS= read -r -d '' file; do
+    rel="${file#"$REPO/etc"/}"
+    dest="/etc/$rel"
+    if [ ! -e "$dest" ]; then
+        bad "/etc/$rel is missing"
+    elif cmp -s "$file" "$dest"; then
+        good "/etc/$rel"
+    else
+        bad "/etc/$rel differs from the repo"
+    fi
+done < <(find "$REPO/etc" -type f -print0 | sort -z)
+
+# --- dconf ------------------------------------------------------------------
+echo "== dconf"
+if command -v dconf >/dev/null; then
+    live="$(dconf dump / 2>/dev/null)"
+    drift=0
+    while IFS= read -r line; do
+        case "$line" in ''|'['*) continue ;; esac
+        if ! printf '%s\n' "$live" | grep -qxF "$line"; then
+            bad "not set: $line"
+            drift=1
+        fi
+    done < "$REPO/settings/dconf.ini"
+    [ "$drift" -eq 0 ] && good "keys present"
+else
+    note "dconf not installed - skipped"
+fi
+
+# --- summary ----------------------------------------------------------------
+echo
+if [ "$issues" -eq 0 ]; then
+    echo "clean"
+    exit 0
+fi
+echo "$issues issue(s)"
+exit 1

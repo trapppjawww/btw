@@ -1,0 +1,17 @@
+# services/system.txt - enabled with `systemctl enable --now`
+#
+# The snapper timers need /etc/snapper/configs to exist. bootstrap.sh skips
+# them with a warning if snapper was never configured; archinstall sets it up.
+
+bluetooth.service
+cups.path
+cups.service
+cups.socket
+ly@tty1.service
+NetworkManager-dispatcher.service
+NetworkManager-wait-online.service
+NetworkManager.service
+snapper-cleanup.timer
+snapper-timeline.timer
+systemd-timesyncd.service
+ufw.service

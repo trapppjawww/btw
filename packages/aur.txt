@@ -1,0 +1,12 @@
+# packages/aur.txt
+#
+# AUR packages. These are NOT installed by scripts/bootstrap.sh - build them
+# by hand once the bootstrap has finished:
+#
+#     git clone https://aur.archlinux.org/<name>.git
+#     cd <name> && makepkg -fcsi
+#
+# Needs the base-devel toolchain; fakeroot and debugedit are in pacman.txt.
+# There is no AUR helper on this machine. Add one here if that changes.
+
+brave-origin-bin

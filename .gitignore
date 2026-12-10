@@ -1,0 +1,23 @@
+# Secrets and machine-local state.
+#
+# The repo only ever adds explicit paths, so nothing below should ever be
+# staged anyway. This is the second line of defence.
+
+.ssh/
+.config/opencode/
+.config/BraveSoftware/
+.config/chromium/
+.config/discord/
+.config/dconf/
+.steam/
+.steampath
+.steampid
+.local/share/Steam/
+.local/share/keyrings/
+.local/state/
+.cache/
+.nv/
+.pki/
+.bash_history
+*.keyring
+*.token
