@@ -18,11 +18,29 @@ VM_USER="${VM_USER:-trapppjawww}"
 VM_MEM="${VM_MEM:-6G}"
 VM_CPUS="${VM_CPUS:-4}"
 VM_DISK_SIZE="${VM_DISK_SIZE:-40G}"
-OVMF_CODE="${OVMF_CODE:-/usr/share/edk2/x64/OVMF_CODE.fd}"
-OVMF_VARS_SRC="${OVMF_VARS_SRC:-/usr/share/edk2/x64/OVMF_VARS.fd}"
 REPO_URL="${REPO_URL:-https://github.com/trapppjawww/btw.git}"
 ISO_BASE="${ISO_BASE:-https://geo.mirror.pkgbuild.com/iso/latest}"
 DRY="${VM_DRY_RUN:-0}"
+
+# UEFI firmware, resolved by need_firmware(). Arch's edk2-ovmf ships 4MB images
+# with a .4m.fd suffix and no plain .fd alias, so guessing a single path is not
+# safe. Override with OVMF_CODE / OVMF_VARS_SRC if yours lives elsewhere.
+OVMF_CODE="${OVMF_CODE:-}"
+OVMF_VARS_SRC="${OVMF_VARS_SRC:-}"
+
+FW_CODE=(
+    /usr/share/edk2/x64/OVMF_CODE.4m.fd
+    /usr/share/edk2/x64/OVMF_CODE.fd
+    /usr/share/OVMF/x64/OVMF_CODE.fd
+    /usr/share/ovmf/x64/OVMF_CODE.fd
+)
+
+FW_VARS=(
+    /usr/share/edk2/x64/OVMF_VARS.4m.fd
+    /usr/share/edk2/x64/OVMF_VARS.fd
+    /usr/share/OVMF/x64/OVMF_VARS.fd
+    /usr/share/ovmf/x64/OVMF_VARS.fd
+)
 
 say()  { printf '\n== %s\n' "$*"; }
 info() { printf '   %s\n' "$*"; }
@@ -81,6 +99,41 @@ need_file() {
     die "missing $1 - $2"
 }
 
+resolve_firmware() {
+    local candidate
+    if [ -z "$OVMF_CODE" ]; then
+        for candidate in "${FW_CODE[@]}"; do
+            if [ -f "$candidate" ]; then
+                OVMF_CODE="$candidate"
+                break
+            fi
+        done
+    fi
+    if [ -z "$OVMF_VARS_SRC" ]; then
+        for candidate in "${FW_VARS[@]}"; do
+            if [ -f "$candidate" ]; then
+                OVMF_VARS_SRC="$candidate"
+                break
+            fi
+        done
+    fi
+}
+
+need_firmware() {
+    resolve_firmware
+    if [ -n "$OVMF_CODE" ] && [ -f "$OVMF_CODE" ] \
+        && [ -n "$OVMF_VARS_SRC" ] && [ -f "$OVMF_VARS_SRC" ]; then
+        info "firmware: $OVMF_CODE"
+        info "vars:     $OVMF_VARS_SRC"
+        return 0
+    fi
+    if [ "$DRY" = 1 ]; then
+        printf '   note: no UEFI firmware found - install edk2-ovmf\n'
+        return 0
+    fi
+    die "no UEFI firmware found - install edk2-ovmf, or set OVMF_CODE and OVMF_VARS_SRC"
+}
+
 running() {
     [ -f "$VM_PID" ] || return 1
     kill -0 "$(cat "$VM_PID")" 2>/dev/null
@@ -128,8 +181,7 @@ cmd_create() {
     require qemu-img
     require qemu-system-x86_64
     require curl
-    need_file "$OVMF_CODE" "install edk2-ovmf"
-    need_file "$OVMF_VARS_SRC" "install edk2-ovmf"
+    need_firmware
     run mkdir -p "$VM_DIR"
 
     if [ ! -f "$VM_ISO" ]; then
@@ -164,6 +216,7 @@ cmd_create() {
 # --- install ----------------------------------------------------------------
 cmd_install() {
     require qemu-system-x86_64
+    need_firmware
     need_file "$VM_ISO" "run: ./vm/vm.sh create"
     need_file "$VM_DISK" "run: ./vm/vm.sh create"
 
@@ -178,6 +231,7 @@ cmd_install() {
 # --- boot -------------------------------------------------------------------
 cmd_boot() {
     require qemu-system-x86_64
+    need_firmware
     need_file "$VM_DISK" "run: ./vm/vm.sh create"
 
     if running; then
