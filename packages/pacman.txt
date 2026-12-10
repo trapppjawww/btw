@@ -16,6 +16,9 @@
 #   playerctl          - niri media keybinds (otherwise only a waybar dependency)
 #   qemu-base          - hypervisor (qemu-system-x86 + qemu-img), runs vm/vm.sh
 #   qemu-ui-gtk        - GTK display backend; qemu-base ships no display at all
+#   wl-clipboard       - wl-copy/wl-paste; opencode lists it for clipboard
+#                        support on Wayland, and nothing else on this setup
+#                        provides a clipboard you can drive from a terminal
 
 alacritty
 amd-ucode
@@ -79,6 +82,7 @@ ufw
 waybar
 wget
 wireplumber
+wl-clipboard
 woff2-font-awesome
 wpa_supplicant
 xdg-desktop-portal-gnome
