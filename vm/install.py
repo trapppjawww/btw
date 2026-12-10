@@ -88,6 +88,12 @@ with Installer(MOUNT, disk_config, kernels=['linux'], silent=True) as installati
     installation.mount_ordered_layout()
     installation.minimal_installation(hostname=HOSTNAME)
     installation.add_additional_packages(['networkmanager', 'openssh', 'git', 'sudo'])
+
+    # sshd is only here so vm.sh can reach the VM. The manifest does not list
+    # openssh, and the real machine has it as a dependency rather than an
+    # explicit install - so mark it the same way, or check.sh reports it as
+    # drift the moment the first pass finishes.
+    installation.arch_chroot('pacman -D --asdeps openssh')
     installation.add_bootloader(Bootloader.Systemd)
     installation.enable_service(['NetworkManager', 'sshd'])
     installation.create_users(User(USER, Password(plaintext=PASSWORD), True))
