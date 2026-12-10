@@ -12,6 +12,7 @@
 #   github-cli     - repo management only, not needed at runtime
 #   playerctl      - niri media keybinds (otherwise only a waybar dependency)
 #   qemu-base      - hypervisor (qemu-system-x86 + qemu-img), runs vm/vm.sh
+#   qemu-ui-gtk    - GTK display backend; qemu-base ships no display at all
 
 alacritty
 amd-ucode
@@ -60,6 +61,7 @@ pipewire-jack
 pipewire-pulse
 playerctl
 qemu-base
+qemu-ui-gtk
 smartmontools
 snapper
 steam

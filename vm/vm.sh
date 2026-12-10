@@ -23,6 +23,11 @@ REPO_URL="${REPO_URL:-https://github.com/trapppjawww/btw.git}"
 ISO_BASE="${ISO_BASE:-https://geo.mirror.pkgbuild.com/iso/latest}"
 DRY="${VM_DRY_RUN:-0}"
 
+# Display backend for the interactive steps. Empty means pick the first one
+# this QEMU actually has: qemu-base ships no display backends at all, so gtk
+# comes from the separate qemu-ui-gtk package.
+VM_DISPLAY="${VM_DISPLAY:-}"
+
 # UEFI firmware, resolved by need_firmware(). Arch's edk2-ovmf ships 4MB images
 # with a .4m.fd suffix and no plain .fd alias, so guessing a single path is not
 # safe. Override with OVMF_CODE / OVMF_VARS_SRC if yours lives elsewhere.
@@ -63,7 +68,7 @@ usage: vm.sh <command>
 
 environment:
   VM_DIR VM_NAME VM_ISO VM_SUMS VM_PORT VM_USER VM_MEM VM_CPUS VM_DISK_SIZE
-  OVMF_CODE OVMF_VARS_SRC REPO_URL ISO_BASE
+  VM_DISPLAY OVMF_CODE OVMF_VARS_SRC REPO_URL ISO_BASE
   VM_DRY_RUN=1        print what would run instead of running it
 EOF
 }
@@ -133,6 +138,30 @@ need_firmware() {
         return 0
     fi
     die "no UEFI firmware found - install edk2-ovmf, or set OVMF_CODE and OVMF_VARS_SRC"
+}
+
+# Print a -display argument for the interactive steps, or fail if this QEMU has
+# no usable backend. VM_DISPLAY overrides the search.
+pick_display() {
+    if [ -n "$VM_DISPLAY" ]; then
+        printf '%s\n' "$VM_DISPLAY"
+        return 0
+    fi
+
+    local available candidate
+    available="$(qemu-system-x86_64 -display help 2>&1 || true)"
+
+    for candidate in gtk sdl vnc; do
+        if printf '%s\n' "$available" | grep -qx "$candidate"; then
+            if [ "$candidate" = vnc ]; then
+                printf 'vnc=:0\n'
+            else
+                printf '%s\n' "$candidate"
+            fi
+            return 0
+        fi
+    done
+    return 1
 }
 
 running() {
@@ -226,12 +255,21 @@ cmd_install() {
     need_file "$VM_ISO" "run: ./vm/vm.sh create"
     need_file "$VM_DISK" "run: ./vm/vm.sh create"
 
+    local display
+    if ! display="$(pick_display)"; then
+        die "this QEMU has no display backend - install qemu-ui-gtk (see packages/pacman.txt)"
+    fi
+
     say "booting the ISO in a window - install Arch, then shut down"
+    info "display: $display"
+    case "$display" in
+        vnc*) info "connect a VNC client to localhost:5900" ;;
+    esac
     info "pick UEFI, create the user $VM_USER with sudo, and take btrfs"
     info "snapshots if archinstall offers them, so the snapper units get exercised"
 
     mapfile -t common < <(qemu_common)
-    run qemu-system-x86_64 "${common[@]}" -cdrom "$VM_ISO" -boot d -display gtk
+    run qemu-system-x86_64 "${common[@]}" -cdrom "$VM_ISO" -boot d -display "$display"
 }
 
 # --- boot -------------------------------------------------------------------
@@ -246,8 +284,13 @@ cmd_boot() {
     fi
 
     mapfile -t common < <(qemu_common)
+
     if [ "${1:-}" = "--display" ]; then
-        run qemu-system-x86_64 "${common[@]}" -display gtk
+        local display
+        if ! display="$(pick_display)"; then
+            die "this QEMU has no display backend - install qemu-ui-gtk (see packages/pacman.txt)"
+        fi
+        run qemu-system-x86_64 "${common[@]}" -display "$display"
     else
         run qemu-system-x86_64 "${common[@]}" -display none -daemonize -pidfile "$VM_PID"
     fi
