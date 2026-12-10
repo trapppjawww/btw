@@ -47,7 +47,14 @@ fi
 step "2/7 packages"
 mapfile -t pkgs < <(list "$REPO/packages/pacman.txt")
 note "${#pkgs[@]} packages from packages/pacman.txt"
-sudo pacman -Syu --needed "${pkgs[@]}"
+pacman_flags=(--needed)
+if [ "$ASSUME_YES" -eq 1 ]; then
+    # Unattended: answer every prompt, including "which provider?". The
+    # manifest pins the providers that have more than one, so nothing is
+    # chosen behind your back.
+    pacman_flags+=(--noconfirm)
+fi
+sudo pacman -Syu "${pacman_flags[@]}" "${pkgs[@]}"
 
 # --- 3/7 services -----------------------------------------------------------
 step "3/7 services"
