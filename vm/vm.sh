@@ -176,7 +176,8 @@ qemu_common() {
         -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
         -drive "if=pflash,format=raw,file=$VM_VARS" \
         -drive "file=$VM_DISK,if=virtio,format=qcow2" \
-        -net "user,hostfwd=tcp::$VM_PORT-:22"
+        -netdev "user,id=net0,hostfwd=tcp::$VM_PORT-:22" \
+        -device virtio-net-pci,netdev=net0
 }
 
 vm_ssh() {
