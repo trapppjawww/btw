@@ -17,19 +17,86 @@ vm/              vm.sh - throwaway Arch VM for testing bootstrap.sh
 
 ## Restore on a fresh install
 
-This repo does not automate the install itself. Install Arch however you like
-(archinstall with LUKS + btrfs subvolumes is what this machine used), create
-your user **with sudo**, then:
+### 1. Install Arch
+
+This repo does not automate the install. archinstall or a manual install, with:
+
+- UEFI
+- LUKS + LVM + btrfs subvolumes (`@`, `@home`, `@log`, `@pkg`)
+- snapper configs - without them `bootstrap.sh` skips the two snapper timers
+- a user `trapppjawww` **with sudo**
+- working network
+
+### 2. Clone and bootstrap
 
 ```bash
 sudo pacman -S git
-git clone git@github.com:trapppjawww/btw.git ~/dotfiles
+git clone https://github.com/trapppjawww/btw.git ~/dotfiles
 cd ~/dotfiles
-./scripts/bootstrap.sh
+./scripts/bootstrap.sh          # add --yes to run it unattended
 ```
 
-Then build the AUR packages listed in `packages/aur.txt`, and log out and back
-in so gnome-keyring gets unlocked by PAM and any added group takes effect.
+Clone over HTTPS: a fresh machine has no SSH keys yet. Switch the remote back
+to SSH in step 5.
+
+### 3. AUR packages
+
+Manual by design; `bootstrap.sh` prints these when it finishes.
+
+```bash
+git clone https://aur.archlinux.org/brave-origin-bin.git
+cd brave-origin-bin && makepkg -fcsi
+```
+
+### 4. Log out and back in
+
+gnome-keyring is unlocked by PAM at login, `gcr-ssh-agent` loads your keys from
+it, and the `kvm` group takes effect. Confirm with:
+
+```bash
+ssh-add -l
+```
+
+### 5. Git identity and signing
+
+Machine-specific and interactive, so `bootstrap.sh` does not do it.
+
+```bash
+ssh-keygen -t ed25519 -C "trapppjawww@arch" -f ~/.ssh/id_ed25519
+ssh-keygen -t ed25519 -C "trapppjawww@arch signing" -f ~/.ssh/id_ed25519_signing
+```
+
+Upload the first to GitHub as an **Authentication Key** and the second as a
+**Signing Key** - the second is what makes commits show as Verified. Then:
+
+```bash
+git config --global user.name tj
+git config --global user.email 238725676+trapppjawww@users.noreply.github.com
+git config --global init.defaultBranch main
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519_signing.pub
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+echo "238725676+trapppjawww@users.noreply.github.com ssh-ed25519 <signing pubkey>" > ~/.ssh/allowed_signers
+git -C ~/dotfiles remote set-url origin git@github.com:trapppjawww/btw.git
+```
+
+Give both keys a passphrase equal to your login password and the keyring
+unlocks them at login. `gh auth login` is optional, for repo management.
+
+### 6. The games drive
+
+Not versioned, so manual: the format script, the `/mnt/ssd` fstab entry, and
+the Steam library on it.
+
+### 7. Verify
+
+```bash
+cd ~/dotfiles && ./scripts/check.sh
+```
+
+Clean means the machine matches the repo; see Checking for drift below.
 
 ## What bootstrap.sh does
 
