@@ -96,9 +96,13 @@ clones the repo over HTTPS (public, so no keys needed in the VM), then runs:
 ## Iterating
 
 ```bash
-./vm/vm.sh snapshot revert clean    # VM must be off
+./vm/vm.sh stop                     # snapshots need the disk offline
+./vm/vm.sh snapshot revert clean
 ./vm/vm.sh test
 ```
+
+`stop` asks the guest to power off and then waits for QEMU to actually exit, so
+you never have to guess whether the disk is free.
 
 Reverting to the post-install snapshot gives you a genuine fresh-machine run
 every time, which is the only way to catch a bootstrap step that only works

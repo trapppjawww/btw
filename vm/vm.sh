@@ -62,6 +62,7 @@ usage: vm.sh <command>
   snapshot revert     roll back to a snapshot (VM must be off)
   snapshot list       list snapshots
   boot [--display]    boot the installed system, headless by default
+  stop                power the VM off cleanly and wait for QEMU to exit
   test                run bootstrap.sh and check.sh in the VM, twice
   ssh                 shell into the VM
   destroy             delete the disk and firmware vars
@@ -306,6 +307,42 @@ cmd_boot() {
     fi
 }
 
+# --- stop --------------------------------------------------------------------
+cmd_stop() {
+    if ! running; then
+        info "not running"
+        return 0
+    fi
+
+    local pid
+    pid="$(cat "$VM_PID")"
+
+    if [ "$DRY" = 1 ]; then
+        printf '   would ssh: sudo poweroff\n'
+        printf '   would wait for qemu (pid %s) to exit\n' "$pid"
+        return 0
+    fi
+
+    say "powering the VM off"
+    info "pid $pid"
+
+    # A failed ssh is not fatal: the guest may already be unreachable, and QEMU
+    # can still exit on its own. Fall through to waiting rather than giving up.
+    vm_ssh "sudo poweroff" >/dev/null 2>&1 || true
+
+    local tries=60 i
+    for i in $(seq 1 "$tries"); do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            rm -f "$VM_PID"
+            info "stopped"
+            return 0
+        fi
+        sleep 2
+    done
+
+    die "qemu (pid $pid) is still running after 2 minutes - power it off from the console, or kill $pid"
+}
+
 # --- snapshot ---------------------------------------------------------------
 cmd_snapshot() {
     require qemu-img
@@ -379,6 +416,7 @@ case "${1:-}" in
     create)   shift; cmd_create "$@" ;;
     install)  shift; cmd_install "$@" ;;
     boot)     shift; cmd_boot "$@" ;;
+    stop)     shift; cmd_stop "$@" ;;
     snapshot) shift; cmd_snapshot "$@" ;;
     test)     shift; cmd_test "$@" ;;
     ssh)      shift; vm_ssh "$@" ;;
