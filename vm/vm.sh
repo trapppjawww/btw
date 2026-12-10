@@ -269,7 +269,7 @@ cmd_install() {
     info "snapshots if archinstall offers them, so the snapper units get exercised"
 
     mapfile -t common < <(qemu_common)
-    run qemu-system-x86_64 "${common[@]}" -cdrom "$VM_ISO" -boot d -display "$display"
+    run qemu-system-x86_64 "${common[@]}" -cdrom "$VM_ISO" -boot d -display "$display" -pidfile "$VM_PID"
 }
 
 # --- boot -------------------------------------------------------------------
@@ -290,7 +290,7 @@ cmd_boot() {
         if ! display="$(pick_display)"; then
             die "this QEMU has no display backend - install qemu-ui-gtk (see packages/pacman.txt)"
         fi
-        run qemu-system-x86_64 "${common[@]}" -display "$display"
+        run qemu-system-x86_64 "${common[@]}" -display "$display" -pidfile "$VM_PID"
     else
         run qemu-system-x86_64 "${common[@]}" -display none -daemonize -pidfile "$VM_PID"
     fi
