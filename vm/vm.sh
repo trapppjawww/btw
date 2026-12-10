@@ -272,6 +272,8 @@ cmd_install() {
     case "$display" in
         vnc*) info "connect a VNC client to localhost:5900" ;;
     esac
+    info "this terminal stays busy until the VM shuts down, and QEMU does not"
+    info "forward its stdin to the guest - click inside the window and type there"
     info "pick UEFI, create the user $VM_USER with sudo, and take btrfs"
     info "snapshots if archinstall offers them, so the snapper units get exercised"
 
