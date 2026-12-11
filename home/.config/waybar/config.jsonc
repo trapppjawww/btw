@@ -1,0 +1,112 @@
+// -*- mode: jsonc -*-
+// Waybar config for niri.
+//
+// Replaces the package default (/etc/xdg/waybar/config.jsonc), which is
+// written for Sway: its module lists use sway/* modules that need SWAYSOCK
+// (niri provides NIRI_SOCKET instead), and it references scripts and hardware
+// this machine does not have.
+//
+// Styling comes from /etc/xdg/waybar/style.css, which already covers every
+// module used here except keyboard-state.
+//
+// Formats are plain text on purpose: this machine has Font Awesome but no
+// Nerd Font, so the default's Nerd Font glyphs would render as empty boxes.
+// Add icons back if you install a Nerd Font.
+
+{
+    "height": 30,
+    "spacing": 4,
+
+    // Workspaces over niri's IPC. The default config defines this block but
+    // never lists it in any modules-* array, which is why workspaces never
+    // appeared on the bar.
+    "modules-left": [
+        "niri/workspaces"
+    ],
+
+    "modules-center": [
+        "clock"
+    ],
+
+    // Only modules with something behind them on this machine.
+    // Dropped from the default:
+    //   sway/workspaces, sway/mode, sway/scratchpad, sway/window,
+    //   sway/language             - no Sway IPC under niri
+    //   mpd, power-profiles-daemon - not installed
+    //   battery, battery#bat2      - /sys/class/power_supply is empty
+    //   backlight                  - /sys/class/backlight is empty
+    //   custom/media               - execs a script that does not exist
+    //   custom/power               - its menu-file does not exist
+    //   idle_inhibitor             - works, but not needed; add it if you want it
+    "modules-right": [
+        "pulseaudio",
+        "network",
+        "cpu",
+        "memory",
+        "temperature",
+        "keyboard-state",
+        "tray"
+    ],
+
+    // {windows} is left out of the format because it renders per-window icons
+    // through window-rewrite, which would be Nerd Font glyphs again.
+    "niri/workspaces": {
+        "format": "{icon}",
+        "format-icons": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "default": "•"
+        }
+    },
+
+    "clock": {
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
+        "format-alt": "{:%Y-%m-%d}"
+    },
+
+    "cpu": {
+        "format": "{usage}%",
+        "tooltip": false
+    },
+
+    "memory": {
+        "format": "{}%"
+    },
+
+    "temperature": {
+        "critical-threshold": 80,
+        "format": "{temperatureC}°C"
+    },
+
+    "network": {
+        "format-wifi": "{essid} ({signalStrength}%)",
+        "format-ethernet": "{ipaddr}/{cidr}",
+        "tooltip-format": "{ifname} via {gwaddr}",
+        "format-linked": "{ifname} (No IP)",
+        "format-disconnected": "Disconnected",
+        "format-alt": "{ifname}: {ipaddr}/{cidr}"
+    },
+
+    // No on-click: the default binds pavucontrol, which is not installed.
+    "pulseaudio": {
+        "format": "{volume}% {format_source}",
+        "format-bluetooth": "{volume}% bt {format_source}",
+        "format-bluetooth-muted": "muted bt {format_source}",
+        "format-muted": "muted {format_source}",
+        "format-source": "{volume}% mic",
+        "format-source-muted": "mic off"
+    },
+
+    "keyboard-state": {
+        "numlock": true,
+        "capslock": true,
+        "format": "{name}"
+    },
+
+    "tray": {
+        "spacing": 10
+    }
+}
