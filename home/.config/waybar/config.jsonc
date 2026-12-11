@@ -6,12 +6,12 @@
 // (niri provides NIRI_SOCKET instead), and it references scripts and hardware
 // this machine does not have.
 //
-// Styling comes from /etc/xdg/waybar/style.css, which already covers every
-// module used here except keyboard-state.
+// Icons are Nerd Font glyphs (ttf-firacode-nerd). They live in the same
+// private-use range Font Awesome uses, so only one of the two should be
+// installed - with both, fontconfig resolves some icons from each.
 //
-// Formats are plain text on purpose: this machine has Font Awesome but no
-// Nerd Font, so the default's Nerd Font glyphs would render as empty boxes.
-// Add icons back if you install a Nerd Font.
+// Styling comes from /etc/xdg/waybar/style.css, which covers every module
+// used here except keyboard-state.
 
 {
     "height": 30,
@@ -49,7 +49,8 @@
     ],
 
     // {windows} is left out of the format because it renders per-window icons
-    // through window-rewrite, which would be Nerd Font glyphs again.
+    // through window-rewrite, which would need an app_id mapping to mean
+    // anything here.
     "niri/workspaces": {
         "format": "{icon}",
         "format-icons": {
@@ -63,47 +64,54 @@
     },
 
     "clock": {
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-        "format-alt": "{:%Y-%m-%d}"
+        "format": " {:%H:%M}",
+        "format-alt": " {:%Y-%m-%d}",
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
     },
 
     "cpu": {
-        "format": "{usage}%",
+        "format": " {usage}%",
         "tooltip": false
     },
 
     "memory": {
-        "format": "{}%"
+        "format": " {}%"
     },
 
     "temperature": {
         "critical-threshold": 80,
-        "format": "{temperatureC}°C"
+        "format": " {temperatureC}°C"
     },
 
     "network": {
-        "format-wifi": "{essid} ({signalStrength}%)",
-        "format-ethernet": "{ipaddr}/{cidr}",
+        "format-wifi": " {essid} ({signalStrength}%)",
+        "format-ethernet": " {ipaddr}/{cidr}",
         "tooltip-format": "{ifname} via {gwaddr}",
-        "format-linked": "{ifname} (No IP)",
-        "format-disconnected": "Disconnected",
+        "format-linked": " {ifname} (No IP)",
+        "format-disconnected": " Disconnected",
         "format-alt": "{ifname}: {ipaddr}/{cidr}"
     },
 
-    // No on-click: the default binds pavucontrol, which is not installed.
+    // on-click is back now that pavucontrol is in the manifest. Scroll works
+    // without any command - the module handles it itself.
     "pulseaudio": {
-        "format": "{volume}% {format_source}",
-        "format-bluetooth": "{volume}% bt {format_source}",
-        "format-bluetooth-muted": "muted bt {format_source}",
-        "format-muted": "muted {format_source}",
+        "format": "{icon} {volume}% {format_source}",
+        "format-bluetooth": "{icon} bt {volume}% {format_source}",
+        "format-bluetooth-muted": " bt {format_source}",
+        "format-muted": " {format_source}",
         "format-source": "{volume}% mic",
-        "format-source-muted": "mic off"
+        "format-source-muted": "mic off",
+        "format-icons": {
+            "default": ["", "", ""]
+        },
+        "on-click": "pavucontrol",
+        "scroll-step": 5
     },
 
     "keyboard-state": {
         "numlock": true,
         "capslock": true,
-        "format": "{name}"
+        "format": " {name}"
     },
 
     "tray": {
