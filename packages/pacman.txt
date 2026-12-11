@@ -8,6 +8,8 @@
 # Deliberate additions beyond a stock Arch + niri install:
 #   brightnessctl      - niri brightness keybinds and ly F5/F6
 #   edk2-ovmf          - UEFI firmware for the VM in vm/
+#   fzf                - the tmux-fzf plugin in home/.config/tmux/tmux.conf
+#                        needs the fzf binary
 #   gnome-keyring      - secret store; gcr-ssh-agent loads SSH keys from it
 #   github-cli         - repo management only, not needed at runtime
 #   lib32-nvidia-utils - steam needs a lib32 vulkan driver and 13 packages
@@ -36,6 +38,7 @@ edk2-ovmf
 efibootmgr
 fakeroot
 fuzzel
+fzf
 ghostscript
 git
 github-cli
