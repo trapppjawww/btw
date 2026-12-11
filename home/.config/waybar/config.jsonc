@@ -74,7 +74,8 @@
 
     "cpu": {
         "format": " {usage}%",
-        "tooltip": false
+        // The package default disables this; every other module has one.
+        "tooltip-format": "load {load1} / {load5} / {load15}\nusage {usage}%"
     },
 
     "memory": {
