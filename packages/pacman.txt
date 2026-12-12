@@ -7,6 +7,8 @@
 #
 # Deliberate additions beyond a stock Arch + niri install:
 #   base-devel         - the AUR build toolchain; aur.txt builds need it
+#   bash-completion    - programmable tab completion; /etc/bash.bashrc sources
+#                        it for interactive shells, so .bashrc does not
 #   brightnessctl      - niri brightness keybinds and ly F5/F6
 #   edk2-ovmf          - UEFI firmware for the VM in vm/
 #   fuse2              - AppImage support; runtime dependency of appimagelauncher
@@ -49,6 +51,7 @@ appimagelauncher-debug
 argagg
 base
 base-devel
+bash-completion
 bluez
 bluez-utils
 brightnessctl
