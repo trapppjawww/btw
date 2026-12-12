@@ -269,9 +269,8 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 
-// This line starts waybar, a commonly used bar for Wayland compositors.
-// Added delay to ensure niri IPC is ready for niri/workspaces module
-spawn-at-startup "sleep 1.5; waybar"
+// Start waybar after a short delay to ensure niri IPC is ready
+spawn-sh-at-startup "sleep 2 && waybar"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
