@@ -23,9 +23,14 @@
 #                        asks for FontAwesome first, and Nerd Fonts 3.5.1 is
 #                        missing three of the glyphs the config uses
 #   pavucontrol        - mixer opened by the waybar volume module's on-click
+#   pkgstats           - weekly anonymous package stats for the Arch project;
+#                        the package enables pkgstats.timer itself
 #   playerctl          - niri media keybinds (otherwise only a waybar dependency)
 #   qemu-base          - hypervisor (qemu-system-x86 + qemu-img), runs vm/vm.sh
 #   qemu-ui-gtk        - GTK display backend; qemu-base ships no display at all
+#   reflector          - refreshes /etc/pacman.d/mirrorlist on boot;
+#                        services/system.txt enables reflector.service, not the
+#                        weekly timer (enabling both is redundant)
 #   starship           - cross-shell prompt; home/.config/starship.toml is the
 #                        nerd-font-symbols preset and needs ttf-firacode-nerd
 #   ttf-firacode-nerd  - Nerd Font, for anything that wants one
@@ -87,9 +92,11 @@ pipewire
 pipewire-alsa
 pipewire-jack
 pipewire-pulse
+pkgstats
 playerctl
 qemu-base
 qemu-ui-gtk
+reflector
 smartmontools
 snapper
 steam
