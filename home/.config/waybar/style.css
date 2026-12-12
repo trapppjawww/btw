@@ -32,26 +32,37 @@ window#waybar {
 }
 
 /* Workspaces */
-#workspaces button {
-    color: #cdd6f4;
-    background-color: transparent;
-    padding: 2px 8px;
-    margin: 2px;
-    border-radius: 4px;
+#workspaces,
+#niri-workspaces {
+    margin: 0 4px;
 }
 
-#workspaces button:hover {
-    background-color: rgba(69, 71, 90, 0.6);
+#workspaces button,
+#niri-workspaces button {
+    color: #cdd6f4;
+    background-color: transparent;
+    padding: 2px 10px;
+    margin: 2px 1px;
+    border-radius: 6px;
+    min-width: 24px;
+}
+
+#workspaces button:hover,
+#niri-workspaces button:hover {
+    background-color: rgba(69, 71, 90, 0.8);
 }
 
 #workspaces button.focused,
-#workspaces button.active {
+#workspaces button.active,
+#niri-workspaces button.focused,
+#niri-workspaces button.active {
     background-color: #89b4fa;
     color: #1e1e2e;
     font-weight: 700;
 }
 
-#workspaces button.urgent {
+#workspaces button.urgent,
+#niri-workspaces button.urgent {
     background-color: #f38ba8;
     color: #1e1e2e;
 }
@@ -98,10 +109,16 @@ window#waybar {
 /* Audio */
 #pulseaudio {
     color: #89b4fa;
+    padding: 0 14px;
+    border-radius: 6px;
 }
 
 #pulseaudio.muted {
     color: #f38ba8;
+}
+
+#pulseaudio:hover {
+    background-color: rgba(137, 180, 250, 0.2);
 }
 
 /* Keyboard */
