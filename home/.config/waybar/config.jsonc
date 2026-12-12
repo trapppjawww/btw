@@ -42,7 +42,7 @@
     //   custom/power               - its menu-file does not exist
     //   idle_inhibitor             - works, but not needed; add it if you want it
     "modules-right": [
-        "pulseaudio",
+        "custom/volume",
         "custom/microphone",
         "network",
         "cpu",
@@ -97,31 +97,26 @@
         "format-alt": "{ifname}: {ipaddr}/{cidr}"
     },
 
-    // on-click is back now that pavucontrol is in the manifest. Scroll works
-    // without any command - the module handles it itself.
-    "pulseaudio": {
-        "format": "{icon} {volume}%",
-        "format-muted": "",
-        "format-icons": {
-            "default": ["", "", ""]
-        },
+    // Custom modules using scripts for reliable volume percentages
+    "custom/volume": {
+        "exec": "~/.config/waybar/volume.sh",
+        "return-type": "json",
+        "format": "{icon} {text}",
         "on-click": "pavucontrol",
-        "scroll-step": 5
+        "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
+        "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -5%",
+        "tooltip": "Output Volume - Scroll to adjust"
     },
 
     "custom/microphone": {
-        "exec": "echo '{\"text\": \" $(pactl get-source-volume @DEFAULT_SOURCE@ | grep -o '[0-9]*%' | head -1)\", \"alt\": \"$(pactl get-source-mute @DEFAULT_SOURCE@ | grep -o 'yes' || echo 'no')\" }'",
+        "exec": "~/.config/waybar/microphone.sh",
         "return-type": "json",
         "format": "{icon} {text}",
-        "format-icons": {
-            "no": "",
-            "yes": ""
-        },
         "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
         "on-click-right": "pavucontrol -t 1",
         "on-scroll-up": "pactl set-source-volume @DEFAULT_SOURCE@ +5%",
         "on-scroll-down": "pactl set-source-volume @DEFAULT_SOURCE@ -5%",
-        "tooltip": "Microphone - Click to mute, Scroll to adjust"
+        "tooltip": "Microphone - Scroll to adjust input level"
     },
 
     "keyboard-state": {

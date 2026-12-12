@@ -3,16 +3,16 @@
  */
 
 * {
-    font-family: "FiraCode Nerd Font Mono", "FiraCode Nerd Font", monospace;
+    font-family: "FiraCode Nerd Font Mono", "FiraCode Nerd Font", "Font Awesome 6 Free", sans-serif;
     font-size: 13px;
     font-weight: 500;
     min-height: 0;
 }
 
 window#waybar {
-    background-color: rgba(17, 17, 27, 0.85);
+    background-color: rgba(17, 17, 27, 0.92);
     color: #cdd6f4;
-    border-bottom: 2px solid rgba(137, 220, 255, 0.3);
+    border-bottom: 2px solid rgba(137, 220, 255, 0.4);
     transition-property: background-color;
     transition-duration: 0.3s;
 }
@@ -106,28 +106,29 @@ window#waybar {
     color: #f38ba8;
 }
 
-/* Audio */
-#pulseaudio {
+/* Volume (Output) */
+#custom-volume {
     color: #89b4fa;
     padding: 0 14px;
     border-radius: 6px;
+    font-weight: 600;
 }
 
-#pulseaudio.muted {
+#custom-volume.muted {
     color: #f38ba8;
 }
 
-#pulseaudio:hover {
+#custom-volume:hover {
     background-color: rgba(137, 180, 250, 0.2);
 }
 
-/* Microphone */
+/* Microphone (Input) */
 #custom-microphone {
     color: #94e2d5;
     padding: 0 12px;
     margin-left: 2px;
-    min-width: 65px;
-    font-weight: 500;
+    min-width: 75px;
+    font-weight: 600;
 }
 
 #custom-microphone.muted {
