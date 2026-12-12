@@ -26,6 +26,10 @@
 #   pkgstats           - weekly anonymous package stats for the Arch project;
 #                        the package enables pkgstats.timer itself
 #   playerctl          - niri media keybinds (otherwise only a waybar dependency)
+#   plocate            - locate database; the package enables
+#                        plocate-updatedb.timer itself. etc/updatedb.conf sets
+#                        PRUNE_BIND_MOUNTS=no so the @home btrfs subvolume is
+#                        indexed. /mnt stays pruned, so the games drive is not.
 #   qemu-base          - hypervisor (qemu-system-x86 + qemu-img), runs vm/vm.sh
 #   qemu-ui-gtk        - GTK display backend; qemu-base ships no display at all
 #   reflector          - refreshes /etc/pacman.d/mirrorlist on boot;
@@ -94,6 +98,7 @@ pipewire-jack
 pipewire-pulse
 pkgstats
 playerctl
+plocate
 qemu-base
 qemu-ui-gtk
 reflector

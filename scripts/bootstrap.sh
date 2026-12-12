@@ -56,6 +56,22 @@ if [ "$ASSUME_YES" -eq 1 ]; then
 fi
 sudo pacman -Syu "${pacman_flags[@]}" "${pkgs[@]}"
 
+# plocate ships PRUNE_BIND_MOUNTS=yes, which skips the @home subvolume
+# because it is another mount of the same btrfs device.
+if [ -f /etc/updatedb.conf ] && ! cmp -s "$REPO/etc/updatedb.conf" /etc/updatedb.conf; then
+    note "diff (/etc/updatedb.conf -> repo):"
+    diff -u /etc/updatedb.conf "$REPO/etc/updatedb.conf" | sed 's/^/   /' || true
+    if confirm "overwrite /etc/updatedb.conf?"; then
+        sudo cp -a /etc/updatedb.conf "/etc/updatedb.conf.bak.$(date +%F-%H%M%S)"
+        sudo install -m 644 "$REPO/etc/updatedb.conf" /etc/updatedb.conf
+        note "installed, backup kept"
+    else
+        note "skipped - locate will miss /home until this is applied"
+    fi
+elif [ -f /etc/updatedb.conf ]; then
+    note "updatedb.conf already matches"
+fi
+
 # --- 3/7 services -----------------------------------------------------------
 step "3/7 services"
 while read -r unit; do
