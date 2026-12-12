@@ -122,19 +122,21 @@ window#waybar {
 }
 
 /* Microphone */
-#pulseaudio.microphone {
+#custom-microphone {
     color: #94e2d5;
     padding: 0 12px;
-    margin-left: -4px;
-    min-width: 60px;
+    margin-left: 2px;
+    min-width: 65px;
+    font-weight: 500;
 }
 
-#pulseaudio.microphone.muted {
+#custom-microphone.muted {
     color: #f38ba8;
 }
 
-#pulseaudio.microphone:hover {
-    background-color: rgba(148, 226, 213, 0.2);
+#custom-microphone:hover {
+    background-color: rgba(148, 226, 213, 0.25);
+    border-radius: 6px;
 }
 
 /* Keyboard */
