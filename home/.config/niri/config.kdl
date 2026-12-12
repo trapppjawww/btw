@@ -353,6 +353,11 @@ window-rule {
     match app-id="Alacritty"
     opacity 0.95
     draw-border-with-background false
+
+    background-effect {
+	    blur true
+	    xray false
+    }
 }
 
 binds {
