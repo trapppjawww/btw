@@ -41,10 +41,18 @@ window#waybar {
 #niri-workspaces button {
     color: #cdd6f4;
     background-color: transparent;
-    padding: 2px 10px;
-    margin: 2px 1px;
+    padding: 0;
+    margin: 3px 2px;
+    border: none;
     border-radius: 6px;
-    min-width: 24px;
+    min-width: 26px;
+    min-height: 24px;
+}
+
+#workspaces button label,
+#niri-workspaces button label {
+    margin: 0;
+    padding: 0 8px;
 }
 
 #workspaces button:hover,
@@ -114,7 +122,8 @@ window#waybar {
     font-weight: 600;
 }
 
-#custom-volume.muted {
+#custom-volume.muted,
+#custom-volume.yes {
     color: #f38ba8;
 }
 
@@ -131,7 +140,8 @@ window#waybar {
     font-weight: 600;
 }
 
-#custom-microphone.muted {
+#custom-microphone.muted,
+#custom-microphone.yes {
     color: #f38ba8;
 }
 

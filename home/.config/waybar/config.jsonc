@@ -102,23 +102,34 @@
         "exec": "~/.config/waybar/volume.sh",
         "return-type": "json",
         "format": "{icon} {text}",
+        "format-icons": {
+            "unmuted": "",
+            "muted": ""
+        },
         "interval": 2,
-        "on-click": "pavucontrol",
-        "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
-        "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -5%",
-        "tooltip": "Output Volume - Click for pavucontrol, Scroll to adjust"
+        "signal": 1,
+        "on-click": "~/.config/waybar/volume.sh toggle",
+        "on-click-middle": "pavucontrol",
+        "on-scroll-up": "~/.config/waybar/volume.sh up",
+        "on-scroll-down": "~/.config/waybar/volume.sh down",
+        "tooltip": true
     },
 
     "custom/microphone": {
         "exec": "~/.config/waybar/microphone.sh",
         "return-type": "json",
         "format": "{icon} {text}",
+        "format-icons": {
+            "unmuted": "",
+            "muted": ""
+        },
         "interval": 2,
-        "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+        "signal": 2,
+        "on-click": "~/.config/waybar/microphone.sh toggle",
         "on-click-right": "pavucontrol -t 1",
-        "on-scroll-up": "pactl set-source-volume @DEFAULT_SOURCE@ +5%",
-        "on-scroll-down": "pactl set-source-volume @DEFAULT_SOURCE@ -5%",
-        "tooltip": "Microphone - Click to mute, Scroll to adjust"
+        "on-scroll-up": "~/.config/waybar/microphone.sh up",
+        "on-scroll-down": "~/.config/waybar/microphone.sh down",
+        "tooltip": true
     },
 
     "keyboard-state": {

@@ -269,8 +269,9 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 
-// Start waybar after a short delay to ensure niri IPC is ready
-spawn-sh-at-startup "sleep 2 && waybar"
+// Start waybar after a short delay. Ignore a stale NIRI_SOCKET from a
+// previous compositor start and point at the live niri IPC socket.
+spawn-sh-at-startup "sleep 1; export NIRI_SOCKET=$(ls -t /run/user/$(id -u)/niri.*.sock | head -1); exec waybar"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
