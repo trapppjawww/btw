@@ -1,0 +1,143 @@
+/* Waybar style for niri + FiraCode Nerd Font
+ * Clean dark theme with good contrast
+ */
+
+* {
+    font-family: "FiraCode Nerd Font Mono", "FiraCode Nerd Font", monospace;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 0;
+}
+
+window#waybar {
+    background-color: rgba(17, 17, 27, 0.85);
+    color: #cdd6f4;
+    border-bottom: 2px solid rgba(137, 220, 255, 0.3);
+    transition-property: background-color;
+    transition-duration: 0.3s;
+}
+
+/* Module styling */
+#workspaces,
+#clock,
+#pulseaudio,
+#network,
+#cpu,
+#memory,
+#temperature,
+#keyboard-state,
+#tray {
+    padding: 0 12px;
+    margin: 0 2px;
+}
+
+/* Workspaces */
+#workspaces button {
+    color: #cdd6f4;
+    background-color: transparent;
+    padding: 2px 8px;
+    margin: 2px;
+    border-radius: 4px;
+}
+
+#workspaces button:hover {
+    background-color: rgba(69, 71, 90, 0.6);
+}
+
+#workspaces button.focused,
+#workspaces button.active {
+    background-color: #89b4fa;
+    color: #1e1e2e;
+    font-weight: 700;
+}
+
+#workspaces button.urgent {
+    background-color: #f38ba8;
+    color: #1e1e2e;
+}
+
+/* Clock */
+#clock {
+    background-color: #45475a;
+    color: #cdd6f4;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+/* System modules */
+#cpu {
+    color: #a6e3a1;
+}
+
+#memory {
+    color: #cba6f7;
+}
+
+#temperature {
+    color: #f9e2af;
+}
+
+#temperature.critical {
+    color: #f38ba8;
+    animation-name: blink;
+    animation-duration: 1s;
+    animation-timing-function: steps(12);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+/* Network */
+#network {
+    color: #94e2d5;
+}
+
+#network.disconnected {
+    color: #f38ba8;
+}
+
+/* Audio */
+#pulseaudio {
+    color: #89b4fa;
+}
+
+#pulseaudio.muted {
+    color: #f38ba8;
+}
+
+/* Keyboard */
+#keyboard-state {
+    color: #f2cdcd;
+}
+
+/* Tray */
+#tray {
+    padding: 0 8px;
+}
+
+#tray > .needs-attention {
+    color: #f38ba8;
+}
+
+/* Hover effects */
+#pulseaudio:hover,
+#network:hover,
+#cpu:hover,
+#memory:hover,
+#temperature:hover,
+#keyboard-state:hover {
+    background-color: rgba(69, 71, 90, 0.4);
+    border-radius: 4px;
+}
+
+/* Animation for critical states */
+@keyframes blink {
+    to {
+        color: #1e1e2e;
+        background-color: #f38ba8;
+    }
+}
+
+/* Make bar semi-transparent to work with niri blur */
+window#waybar {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
