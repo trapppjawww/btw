@@ -99,19 +99,18 @@
     // on-click is back now that pavucontrol is in the manifest. Scroll works
     // without any command - the module handles it itself.
     "pulseaudio": {
-        "format": "{icon} {volume}% {format_source}",
-        "format-bluetooth": "{icon} bt {volume}% {format_source}",
-        "format-bluetooth-muted": " bt {format_source}",
-        "format-muted": " {format_source}",
-        // This module has no source-icon token, so the microphone glyphs are
-        // literal: U+F130 while the source is live, U+F131 when it is muted.
-        "format-source": " {source_volume}%",
-        "format-source-muted": " {source_volume}%",
+        "format": "{icon} {volume}%",
+        "format-bluetooth": "{icon} {volume}%",
+        "format-bluetooth-muted": "",
+        "format-muted": "",
+        "format-source": " {source_volume}%",
+        "format-source-muted": "",
         "format-icons": {
             "default": ["", "", ""]
         },
         "on-click": "pavucontrol",
-        "scroll-step": 5
+        "scroll-step": 5,
+        "tooltip-format": "{volume}%"
     },
 
     "keyboard-state": {
