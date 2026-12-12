@@ -111,10 +111,11 @@
 
     "pulseaudio#microphone": {
         "format": "{format_source}",
-        "format-source": "",
+        "format-source": " {source_volume}%",
         "format-source-muted": "",
         "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
         "on-click-right": "pavucontrol -t 1",
+        "scroll-step": 5,
         "tooltip-format": "Microphone {source_volume}%"
     },
 

@@ -124,8 +124,9 @@ window#waybar {
 /* Microphone */
 #pulseaudio.microphone {
     color: #94e2d5;
-    padding: 0 10px;
+    padding: 0 12px;
     margin-left: -4px;
+    min-width: 60px;
 }
 
 #pulseaudio.microphone.muted {
