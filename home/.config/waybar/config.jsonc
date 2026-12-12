@@ -103,8 +103,10 @@
         "format-bluetooth": "{icon} bt {volume}% {format_source}",
         "format-bluetooth-muted": " bt {format_source}",
         "format-muted": " {format_source}",
-        "format-source": "{volume}% mic",
-        "format-source-muted": "mic off",
+        // This module has no source-icon token, so the microphone glyphs are
+        // literal: U+F130 while the source is live, U+F131 when it is muted.
+        "format-source": " {source_volume}%",
+        "format-source-muted": " {source_volume}%",
         "format-icons": {
             "default": ["", "", ""]
         },
