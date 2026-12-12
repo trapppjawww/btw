@@ -100,17 +100,12 @@
     // without any command - the module handles it itself.
     "pulseaudio": {
         "format": "{icon} {volume}%",
-        "format-bluetooth": "{icon} {volume}%",
-        "format-bluetooth-muted": "",
-        "format-muted": "",
-        "format-source": " {source_volume}%",
-        "format-source-muted": "",
+        "format-muted": "",
         "format-icons": {
             "default": ["", "", ""]
         },
         "on-click": "pavucontrol",
-        "scroll-step": 5,
-        "tooltip-format": "{volume}%"
+        "scroll-step": 5
     },
 
     "keyboard-state": {
