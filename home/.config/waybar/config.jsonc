@@ -43,6 +43,7 @@
     //   idle_inhibitor             - works, but not needed; add it if you want it
     "modules-right": [
         "pulseaudio",
+        "pulseaudio#microphone",
         "network",
         "cpu",
         "memory",
@@ -106,6 +107,15 @@
         },
         "on-click": "pavucontrol",
         "scroll-step": 5
+    },
+
+    "pulseaudio#microphone": {
+        "format": "{format_source}",
+        "format-source": "",
+        "format-source-muted": "",
+        "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+        "on-click-right": "pavucontrol -t 1",
+        "tooltip-format": "Microphone {source_volume}%"
     },
 
     "keyboard-state": {

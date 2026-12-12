@@ -121,6 +121,21 @@ window#waybar {
     background-color: rgba(137, 180, 250, 0.2);
 }
 
+/* Microphone */
+#pulseaudio.microphone {
+    color: #94e2d5;
+    padding: 0 10px;
+    margin-left: -4px;
+}
+
+#pulseaudio.microphone.muted {
+    color: #f38ba8;
+}
+
+#pulseaudio.microphone:hover {
+    background-color: rgba(148, 226, 213, 0.2);
+}
+
 /* Keyboard */
 #keyboard-state {
     color: #f2cdcd;
