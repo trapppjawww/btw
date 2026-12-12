@@ -9,6 +9,9 @@ alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 PS1='[\u@\h \W]\$ '
 
+# Drop duplicate history entries, and ignore commands that start with a space.
+export HISTCONTROL="erasedups:ignorespace"
+
 # Starship replaces PS1 when it is installed. The line above remains the
 # fallback for a shell started before the package exists.
 if command -v starship >/dev/null 2>&1; then
