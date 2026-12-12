@@ -9,6 +9,12 @@ alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 PS1='[\u@\h \W]\$ '
 
+# Starship replaces PS1 when it is installed. The line above remains the
+# fallback for a shell started before the package exists.
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init bash)"
+fi
+
 # SSH agent (gcr-ssh-agent, keys loaded from gnome-keyring at login).
 # Only set it if the session didn't already provide one.
 if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
