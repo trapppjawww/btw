@@ -102,9 +102,10 @@
         "exec": "~/.config/waybar/volume.sh",
         "return-type": "json",
         "format": "{icon} {text}",
+        "interval": 2,
         "on-click": "pavucontrol",
-        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
-        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+        "on-scroll-up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
+        "on-scroll-down": "pactl set-sink-volume @DEFAULT_SINK@ -5%",
         "tooltip": "Output Volume - Click for pavucontrol, Scroll to adjust"
     },
 
@@ -112,10 +113,11 @@
         "exec": "~/.config/waybar/microphone.sh",
         "return-type": "json",
         "format": "{icon} {text}",
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+        "interval": 2,
+        "on-click": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
         "on-click-right": "pavucontrol -t 1",
-        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 5%+",
-        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 5%-",
+        "on-scroll-up": "pactl set-source-volume @DEFAULT_SOURCE@ +5%",
+        "on-scroll-down": "pactl set-source-volume @DEFAULT_SOURCE@ -5%",
         "tooltip": "Microphone - Click to mute, Scroll to adjust"
     },
 
