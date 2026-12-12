@@ -6,8 +6,10 @@
 # AUR packages are NOT here - see packages/aur.txt.
 #
 # Deliberate additions beyond a stock Arch + niri install:
+#   base-devel         - the AUR build toolchain; aur.txt builds need it
 #   brightnessctl      - niri brightness keybinds and ly F5/F6
 #   edk2-ovmf          - UEFI firmware for the VM in vm/
+#   fuse2              - AppImage support; runtime dependency of appimagelauncher
 #   fzf                - the tmux-fzf plugin in home/.config/tmux/tmux.conf
 #                        needs the fzf binary
 #   gnome-keyring      - secret store; gcr-ssh-agent loads SSH keys from it
@@ -31,7 +33,11 @@
 
 alacritty
 amd-ucode
+appimagelauncher
+appimagelauncher-debug
+argagg
 base
+base-devel
 bluez
 bluez-utils
 brightnessctl
@@ -44,6 +50,7 @@ discord
 edk2-ovmf
 efibootmgr
 fakeroot
+fuse2
 fuzzel
 fzf
 ghostscript

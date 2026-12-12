@@ -6,7 +6,19 @@
 #     git clone https://aur.archlinux.org/<name>.git
 #     cd <name> && makepkg -fcsi
 #
-# Needs the base-devel toolchain; fakeroot and debugedit are in pacman.txt.
-# There is no AUR helper on this machine. Add one here if that changes.
+# Needs the base-devel toolchain, which is in pacman.txt. There is no AUR
+# helper on this machine. Add one here if that changes.
 
 brave-origin-bin
+
+# The Epic Games Launcher runs as an AppImage in ~/Applications; appimagelauncher
+# integrates it. argagg is an AUR *build* dependency of appimagelauncher - it is
+# in makedepends, so pacman records no runtime link to it - which means makepkg
+# refuses to start unless argagg is already installed. Build it first. The
+# repo-side build deps (boost, cmake, gtest, qt5-tools, xxd) come from
+# `makepkg -s`.
+argagg
+appimagelauncher
+
+# Debug symbols for appimagelauncher; nothing needs it to run.
+appimagelauncher-debug
