@@ -11,6 +11,7 @@ ly@tty1.service
 NetworkManager-dispatcher.service
 NetworkManager-wait-online.service
 NetworkManager.service
+pkgfile-update.timer
 reflector.service
 snapper-cleanup.timer
 snapper-timeline.timer

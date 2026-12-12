@@ -18,6 +18,11 @@ if command -v starship >/dev/null 2>&1; then
     eval "$(starship init bash)"
 fi
 
+# Suggest a package when a command is not installed. Needs the pkgfile database.
+if [ -r /usr/share/doc/pkgfile/command-not-found.bash ]; then
+    source /usr/share/doc/pkgfile/command-not-found.bash
+fi
+
 # SSH agent (gcr-ssh-agent, keys loaded from gnome-keyring at login).
 # Only set it if the session didn't already provide one.
 if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then

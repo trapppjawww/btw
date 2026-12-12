@@ -25,6 +25,8 @@
 #                        asks for FontAwesome first, and Nerd Fonts 3.5.1 is
 #                        missing three of the glyphs the config uses
 #   pavucontrol        - mixer opened by the waybar volume module's on-click
+#   pkgfile            - which package owns a file; services/system.txt enables
+#                        pkgfile-update.timer. .bashrc sources the command-not-found hook
 #   pkgstats           - weekly anonymous package stats for the Arch project;
 #                        the package enables pkgstats.timer itself
 #   playerctl          - niri media keybinds (otherwise only a waybar dependency)
@@ -99,6 +101,7 @@ pipewire
 pipewire-alsa
 pipewire-jack
 pipewire-pulse
+pkgfile
 pkgstats
 playerctl
 plocate
