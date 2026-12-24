@@ -6,8 +6,10 @@
 #     git clone https://aur.archlinux.org/<name>.git
 #     cd <name> && makepkg -fcsi
 #
-# Needs the base-devel toolchain, which is in pacman.txt. There is no AUR
+# Needs the base-devel toolchain, which is in common.txt. There is no AUR
 # helper on this machine. Add one here if that changes.
+#
+# Build in listed order: argagg must be installed before appimagelauncher.
 
 brave-origin-bin
 
@@ -20,5 +22,5 @@ brave-origin-bin
 argagg
 appimagelauncher
 
-# Debug symbols for appimagelauncher; nothing needs it to run.
-appimagelauncher-debug
+# appimagelauncher's split debug package is installed by that build; it is
+# listed in packages/aur-provided.txt rather than built separately.

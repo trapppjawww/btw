@@ -45,8 +45,13 @@ fi
 
 # --- 2/7 packages -----------------------------------------------------------
 step "2/7 packages"
-mapfile -t pkgs < <(list "$REPO/packages/pacman.txt")
-note "${#pkgs[@]} packages from packages/pacman.txt"
+if ! pkgs_raw="$("$REPO/scripts/manifest.sh" packages)"; then
+    note "could not resolve the package manifest"
+    exit 1
+fi
+mapfile -t pkgs <<< "$pkgs_raw"
+note "hardware: $("$REPO/scripts/manifest.sh" features | tr '\n' ' ')"
+note "${#pkgs[@]} packages from the resolved manifest"
 pacman_flags=(--needed)
 if [ "$ASSUME_YES" -eq 1 ]; then
     # Unattended: answer every prompt, including "which provider?". The
@@ -85,6 +90,10 @@ while read -r unit; do
     esac
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
         note "ok   $unit"
+    elif [ "$unit" = "ly@tty1.service" ]; then
+        # Avoid taking tty1 away from an existing session; start on next boot.
+        sudo systemctl enable "$unit"
+        note "on   $unit (starts on next boot)"
     else
         sudo systemctl enable --now "$unit"
         note "on   $unit"
@@ -156,10 +165,15 @@ step "7/7 dotfiles"
 
 # --- manual -----------------------------------------------------------------
 step "left to do by hand"
+printf '   AUR packages from packages/aur.txt (dependency order):\n'
+while read -r pkg; do
+    [ -n "$pkg" ] || continue
+    if ! pacman -Q "$pkg" >/dev/null 2>&1; then
+        printf '     git clone https://aur.archlinux.org/%s.git\n' "$pkg"
+        printf '     (cd %s && makepkg -fcsi)\n' "$pkg"
+    fi
+done < <(list "$REPO/packages/aur.txt" | awk '{print $1}')
 cat <<'EOF'
-   AUR packages (packages/aur.txt):
-     git clone https://aur.archlinux.org/brave-origin-bin.git
-     cd brave-origin-bin && makepkg -fcsi
 
    Then log out and back in. gnome-keyring is unlocked by PAM at login,
    gcr-ssh-agent loads your SSH keys from it, and any group added above

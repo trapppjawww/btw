@@ -1,7 +1,11 @@
-# packages/pacman.txt
+# packages/common.txt
 #
 # Repo packages installed by scripts/bootstrap.sh (`pacman -Syu --needed`).
 # Generated from `pacman -Qqe` on 2026-12-09.
+#
+# This file is the hardware-independent layer. Hardware packages live in
+# packages/features/ and machine quirks in packages/machines/; scripts/manifest.sh
+# resolves all applicable files for the current machine.
 #
 # AUR packages are NOT here - see packages/aur.txt.
 #
@@ -16,9 +20,6 @@
 #                        needs the fzf binary
 #   gnome-keyring      - secret store; gcr-ssh-agent loads SSH keys from it
 #   github-cli         - repo management only, not needed at runtime
-#   lib32-nvidia-utils - steam needs a lib32 vulkan driver and 13 packages
-#                        provide one; pinning the NVIDIA provider keeps pacman
-#                        from stopping to ask on a fresh install
 #   noto-fonts-emoji   - colour emoji; Discord and other Electron apps render
 #                        emoji as blank boxes without one
 #   otf-font-awesome   - icon glyphs for waybar; /etc/xdg/waybar/style.css
@@ -47,10 +48,6 @@
 #                        provides a clipboard you can drive from a terminal
 
 alacritty
-amd-ucode
-appimagelauncher
-appimagelauncher-debug
-argagg
 base
 base-devel
 bash-completion
@@ -77,9 +74,7 @@ gnu-free-fonts
 gst-plugin-pipewire
 htop
 less
-lib32-nvidia-utils
 libpulse
-libva-nvidia-driver
 linux
 linux-firmware
 lvm2
@@ -93,7 +88,6 @@ network-manager-applet
 niri
 noto-fonts-emoji
 ntsync-autoload
-nvidia-open
 opencode
 otf-font-awesome
 pavucontrol
@@ -126,6 +120,7 @@ wireplumber
 wl-clipboard
 wpa_supplicant
 xdg-desktop-portal-gnome
+xdg-user-dirs
 xdg-utils
 xorg-xwayland
 xwayland-satellite

@@ -1,0 +1,3 @@
+# packages/features/cpu-intel.txt
+# Selected when /proc/cpuinfo reports an Intel CPU.
+intel-ucode

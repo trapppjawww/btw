@@ -1,0 +1,7 @@
+# packages/features/gpu-intel.txt
+# Selected when a physical Intel display controller is present.
+# intel-media-driver provides VA-API for Gen9+ (including Iris Xe).
+# The Vulkan packages cover 64-bit and 32-bit (Steam) userspace.
+intel-media-driver
+vulkan-intel
+lib32-vulkan-intel

@@ -89,10 +89,10 @@ require() {
         return 0
     fi
     if [ "$DRY" = 1 ]; then
-        printf '   note: %s is not installed - see packages/pacman.txt\n' "$1"
+        printf '   note: %s is not installed - see packages/common.txt\n' "$1"
         return 0
     fi
-    die "$1 not found - it should be in packages/pacman.txt"
+    die "$1 not found - it should be in packages/common.txt"
 }
 
 need_file() {
@@ -266,7 +266,7 @@ cmd_install() {
 
     local display
     if ! display="$(pick_display)"; then
-        die "this QEMU has no display backend - install qemu-ui-gtk (see packages/pacman.txt)"
+        die "this QEMU has no display backend - install qemu-ui-gtk (see packages/common.txt)"
     fi
 
     say "booting the ISO in a window - install Arch, then shut down"
@@ -299,7 +299,7 @@ cmd_boot() {
     if [ "${1:-}" = "--display" ]; then
         local display
         if ! display="$(pick_display)"; then
-            die "this QEMU has no display backend - install qemu-ui-gtk (see packages/pacman.txt)"
+            die "this QEMU has no display backend - install qemu-ui-gtk (see packages/common.txt)"
         fi
         run qemu-system-x86_64 "${common[@]}" -display "$display" -pidfile "$VM_PID"
     else

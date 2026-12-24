@@ -7,7 +7,7 @@ The disk, ISO and UEFI vars live in `$VM_DIR` (default `~/vm`), outside the
 repo - nothing large is ever committed.
 
 The hypervisor is part of the setup: `qemu-base`, `qemu-ui-gtk` and `edk2-ovmf`
-come from `packages/pacman.txt` and `kvm` from `groups.txt`, so `bootstrap.sh`
+come from `packages/common.txt` and `kvm` from `groups.txt`, so `bootstrap.sh`
 installs everything this harness needs.
 
 ## One-time setup

@@ -7,12 +7,22 @@ Dotfiles and system manifest for an Arch + niri machine.
 ```
 home/            symlinked into ~ by scripts/link.sh
 etc/             system files copied into /etc by scripts/bootstrap.sh
-packages/        pacman.txt (repo packages), aur.txt (manual builds)
+packages/        common.txt, features/, machines/, aur.txt
 services/        system.txt and user.txt - units to enable
 settings/        dconf.ini - loaded with `dconf load /`
 groups.txt       supplementary groups your user must be in
-scripts/         link.sh, bootstrap.sh, check.sh
+scripts/         hardware, manifest, link, bootstrap, check, update
 vm/              vm.sh - throwaway Arch VM for testing bootstrap.sh
+```
+
+`packages/common.txt` is the hardware-independent package baseline.
+`packages/features/` holds vendor packages selected by CPU and GPU detection,
+and `packages/machines/` holds per-machine packages and quirks. `scripts/manifest.sh`
+combines them for the current machine:
+
+```bash
+./scripts/manifest.sh explain
+./scripts/manifest.sh packages
 ```
 
 ## Restore on a fresh install
@@ -24,7 +34,7 @@ This repo does not automate the install. archinstall or a manual install, with:
 - UEFI
 - LUKS + LVM + btrfs subvolumes (`@`, `@home`, `@log`, `@pkg`)
 - snapper configs - without them `bootstrap.sh` skips the two snapper timers
-- a user `trapppjawww` **with sudo**
+- a user **with sudo**
 - working network
 
 ### 2. Clone and bootstrap
@@ -39,14 +49,28 @@ cd ~/dotfiles
 Clone over HTTPS: a fresh machine has no SSH keys yet. Switch the remote back
 to SSH in step 5.
 
+The script prints the detected hardware features and resolved package count.
+If the GPU is unsupported or a feature fragment is missing, it stops rather
+than silently installing the wrong drivers. `BTW_FEATURES` can override
+detection for unusual hardware; see `scripts/hardware.sh`.
+
 ### 3. AUR packages
 
-Manual by design; `bootstrap.sh` prints these when it finishes.
+Manual by design; `bootstrap.sh` prints the missing ones when it finishes.
+Build in the order listed in `packages/aur.txt` (`argagg` before
+`appimagelauncher`):
 
 ```bash
+git clone https://aur.archlinux.org/argagg.git
+(cd argagg && makepkg -fcsi)
+git clone https://aur.archlinux.org/appimagelauncher.git
+(cd appimagelauncher && makepkg -fcsi)
 git clone https://aur.archlinux.org/brave-origin-bin.git
-cd brave-origin-bin && makepkg -fcsi
+(cd brave-origin-bin && makepkg -fcsi)
 ```
+
+`appimagelauncher`'s build installs its split `appimagelauncher-debug` package
+too; that package is listed in `packages/aur-provided.txt`, not built separately.
 
 ### 4. Log out and back in
 
@@ -96,15 +120,42 @@ the Steam library on it.
 cd ~/dotfiles && ./scripts/check.sh
 ```
 
-Clean means the machine matches the repo; see Checking for drift below.
+Clean means the machine matches the resolved repo target; see Checking for
+drift below.
+
+## Updating an existing machine
+
+`update.sh` converges an existing clone to a commit without changing the
+symlinked dotfiles until packages and `/etc` files are ready:
+
+```bash
+cd ~/dotfiles
+git fetch origin
+./scripts/update.sh --to origin/main --dry-run
+./scripts/update.sh --to origin/main
+./scripts/check.sh
+```
+
+It fetches the target into a temporary directory, resolves that machine's
+hardware features, and previews pending package, `/etc`, service, group and
+dotfile changes. On apply it snapshots with snapper, installs missing official
+and AUR packages, applies `/etc` files, enables units, loads dconf, then
+fast-forwards the checkout and runs `link.sh`.
+
+Extra explicit packages are removed only with `--prune` or after an explicit
+interactive confirmation; `--yes` alone never removes packages. When pruning,
+a competing `display-manager.service` alias is disabled so `ly@tty1` owns tty1
+on the next boot. The first rollout of `update.sh` itself has to be pulled
+manually because older clones do not have it yet.
 
 ## What bootstrap.sh does
 
 1. `etc/pacman.conf` into `/etc` - shows a diff and asks first, backs up the
    old file. This has to happen before installing anything, because steam
    needs multilib.
-2. `pacman -Syu --needed` with everything in `packages/pacman.txt`, hypervisor
-   included.
+2. Resolves and installs the official package manifest with
+   `pacman -Syu --needed`, including hardware features such as microcode and
+   GPU userspace.
 3. Enables the units in `services/system.txt` and `services/user.txt`. It skips
    the snapper timers with a warning if `/etc/snapper/configs` is empty, and
    warns if a different display manager is enabled.
@@ -112,8 +163,8 @@ Clean means the machine matches the repo; see Checking for drift below.
 5. Sets `allow_empty_password = false` in `/etc/ly/config.ini`. ly ships it as
    `true`, which lets an empty password log in.
 6. `dconf load / < settings/dconf.ini`.
-7. `scripts/link.sh`, which symlinks `home/` into place and backs up anything
-   it replaces.
+7. `scripts/link.sh`, which symlinks `home/` into place, backs up anything it
+   replaces, and prunes symlinks for files removed from the repo.
 
 It is safe to re-run: packages use `--needed`, service enables and group adds
 are idempotent, and `link.sh` only fixes what is wrong.
@@ -127,6 +178,7 @@ It assumes you already have sudo, and it will not add you to the sudo group.
 - The games drive: the format script, the `/mnt/ssd` fstab entry, and the Steam
   library on it are all outside this repo.
 - SSH keys, git identity and `gh auth` - machine-specific and interactive.
+- Switching the active display manager automatically.
 
 ## Checking for drift
 
@@ -134,10 +186,11 @@ It assumes you already have sudo, and it will not add you to the sudo group.
 ./scripts/check.sh
 ```
 
-Reports packages in the manifest that aren't installed, installed packages that
-aren't in the manifest, units that aren't enabled, missing group membership, and
-any tracked file that is missing, unlinked or has different content. It changes
-nothing and exits non-zero if it finds drift.
+Reports resolved hardware features, packages missing from or extra to the
+resolved manifest, units that aren't enabled, missing group membership,
+missing/unlinked/changed dotfiles, `/etc` differences, missing dconf keys
+(matched per section), and the ly empty-password setting. It changes nothing
+and exits non-zero if it finds drift.
 
 ## Testing
 
@@ -146,16 +199,19 @@ the restore path is tested on a clean system rather than assumed. See
 [vm/README.md](vm/README.md).
 
 The hypervisor is part of the setup, not an extra: `qemu-base` and `edk2-ovmf`
-are in `packages/pacman.txt`, and `kvm` is in `groups.txt`, so a rebuilt machine
-can run the tests too.
+are in `packages/common.txt`, and `kvm` is in `groups.txt`, so a rebuilt
+machine can run the tests too.
 
 ## Notes
 
-- **The niri config is niri 26.04's default plus two lines**
-  (`repeat-delay 225`, `repeat-rate 60`). The `output "eDP-1"` block is niri's
-  commented-out template, so niri auto-configures the display. After a niri
-  upgrade, re-diff against `/usr/share/doc/niri/default-config.kdl` to pick up
-  new default binds.
+- **The niri config is niri 26.04's default plus `repeat-delay`/`repeat-rate`
+  and startup lines for waybar and swaybg.** The wallpaper ships at
+  `home/.config/btw/wallpaper.png` and is referenced through `$HOME`, so no
+  path contains a username. After a niri upgrade, re-diff against
+  `/usr/share/doc/niri/default-config.kdl` to pick up new default binds.
+- **Local shell functions are preserved.** `.bashrc` sources
+  `~/.config/bash/functions.d/*.bash` if present and adds `~/.local/bin` to
+  `PATH`; those files are intentionally not tracked.
 - **`SSH_AUTH_SOCK` is exported from `.bashrc`**, not from a niri `environment`
   block, so it is available in terminals but not in apps niri launches
   directly. No GUI git client is installed, so nothing needs it today.

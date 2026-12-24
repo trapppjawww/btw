@@ -18,6 +18,25 @@ if command -v starship >/dev/null 2>&1; then
     eval "$(starship init bash)"
 fi
 
+# Put user-local binaries on PATH without hard-coding a home directory.
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
+# fzf key bindings and fuzzy completion.
+if command -v fzf >/dev/null 2>&1; then
+    eval "$(fzf --bash)"
+fi
+
+# Machine-local shell functions. These files are intentionally not tracked.
+if [ -d "$HOME/.config/bash/functions.d" ]; then
+    for _btw_fn in "$HOME"/.config/bash/functions.d/*.bash; do
+        [ -r "$_btw_fn" ] && source "$_btw_fn"
+    done
+    unset _btw_fn
+fi
+
 # Suggest a package when a command is not installed. Needs the pkgfile database.
 if [ -r /usr/share/doc/pkgfile/command-not-found.bash ]; then
     source /usr/share/doc/pkgfile/command-not-found.bash

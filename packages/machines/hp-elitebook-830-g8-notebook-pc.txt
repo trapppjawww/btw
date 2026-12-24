@@ -1,0 +1,30 @@
+# packages/machines/hp-elitebook-830-g8-notebook-pc.txt
+# Machine-specific additions for this HP EliteBook 830 G8.
+# Selected from DMI sys_vendor + product_name.
+
+# Audio firmware for the onboard Intel HDA/SOF device.
+sof-firmware
+
+# Intentionally retained personal tools and fonts that are not part of the
+# shared desktop baseline. Keeping them here documents them without forcing
+# them onto other machines.
+bat
+eza
+fd
+ffmpegthumbnailer
+gvfs
+noto-fonts
+noto-fonts-cjk
+pacman-contrib
+power-profiles-daemon
+proton-vpn-gtk-app
+qemu-desktop
+ripgrep
+tldr
+tree-sitter-cli
+ttf-adwaitamono-nerd
+ttf-dejavu
+ttf-liberation
+unzip
+xclip
+xdg-desktop-portal-gtk

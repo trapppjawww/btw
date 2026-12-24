@@ -1,0 +1,7 @@
+# packages/aur-provided.txt
+#
+# AUR packages that are installed as part of another AUR build and therefore
+# have no standalone repository to clone. They are accepted as installed, but
+# bootstrap.sh and update.sh do not try to build them separately.
+
+appimagelauncher-debug

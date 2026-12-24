@@ -1,0 +1,6 @@
+# packages/features/gpu-amd.txt
+# Selected when a physical AMD display controller is present.
+# Mesa provides the VA-API driver; these add the Vulkan userspace for
+# 64-bit and 32-bit (Steam) applications.
+vulkan-radeon
+lib32-vulkan-radeon

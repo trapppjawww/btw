@@ -1,0 +1,8 @@
+# packages/features/gpu-nvidia.txt
+# Selected when a physical NVIDIA display controller is present.
+# nvidia-open targets Turing and newer GPUs. Older cards need a different
+# driver and should use an explicit BTW_FEATURES override or a machine profile.
+# lib32-nvidia-utils is needed by Steam and is available once multilib is on.
+nvidia-open
+lib32-nvidia-utils
+libva-nvidia-driver

@@ -13,12 +13,26 @@ bad()  { printf '   FAIL %s\n' "$*"; issues=$((issues + 1)); }
 note() { printf '   note %s\n' "$*"; }
 good() { printf '   ok   %s\n' "$*"; }
 
+# --- hardware ---------------------------------------------------------------
+echo "== hardware"
+if ! features="$("$REPO/scripts/manifest.sh" features 2>&1)"; then
+    printf '   FAIL %s\n' "$features"
+    exit 2
+fi
+note "features: $(printf '%s' "$features" | tr '\n' ' ')"
+
 # --- packages ---------------------------------------------------------------
 echo "== packages"
+if ! manifest_raw="$("$REPO/scripts/manifest.sh" packages)"; then
+    exit 2
+fi
+if ! known_raw="$("$REPO/scripts/manifest.sh" known)"; then
+    exit 2
+fi
 installed="$(pacman -Qq | sort)"   # everything present, dependencies included
 explicit="$(pacman -Qqe | sort)"  # only what was installed on purpose
-manifest="$(list "$REPO/packages/pacman.txt" | sort)"
-known="$( { list "$REPO/packages/pacman.txt"; list "$REPO/packages/aur.txt" | awk '{print $1}'; } | sort -u )"
+manifest="$(printf '%s\n' "$manifest_raw" | sort)"
+known="$(printf '%s\n' "$known_raw" | sort -u)"
 
 missing="$(comm -23 <(printf '%s\n' "$manifest") <(printf '%s\n' "$installed"))"
 extra="$(comm -13 <(printf '%s\n' "$known") <(printf '%s\n' "$explicit"))"
@@ -52,6 +66,19 @@ while read -r unit; do
         bad "$unit is not enabled"
     fi
 done < <(list "$REPO/services/system.txt")
+
+echo "== display manager"
+if [ -e /etc/systemd/system/display-manager.service ]; then
+    dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
+    case "$dm" in
+        *"/ly@tty1.service") good "display-manager points to ly@tty1.service" ;;
+        *)
+            bad "competing display-manager alias points to ${dm##*/} (ly@tty1 owns tty1)"
+            ;;
+    esac
+else
+    good "no competing display-manager alias"
+fi
 
 echo "== user services"
 if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
@@ -114,12 +141,33 @@ done < <(find "$REPO/etc" -type f -print0 | sort -z)
 # --- dconf ------------------------------------------------------------------
 echo "== dconf"
 if command -v dconf >/dev/null; then
-    live="$(dconf dump / 2>/dev/null)"
+    norm_dconf() {
+        awk '
+            /^\[/ {
+                sec = $0
+                sub(/^\[/, "", sec)
+                sub(/\]$/, "", sec)
+                next
+            }
+            /^[[:space:]]*$/ { next }
+            { print sec "|" $0 }
+        '
+    }
+    live_norm="$(dconf dump / 2>/dev/null | norm_dconf)"
     drift=0
+    section=""
     while IFS= read -r line; do
-        case "$line" in ''|'['*) continue ;; esac
-        if ! printf '%s\n' "$live" | grep -qxF "$line"; then
-            bad "not set: $line"
+        case "$line" in
+            ''|'#'*) continue ;;
+            '['*']')
+                section="${line#[}"
+                section="${section%]}"
+                continue
+                ;;
+        esac
+        key="$section|$line"
+        if ! grep -qxF -- "$key" <<< "$live_norm"; then
+            bad "not set: [$section] $line"
             drift=1
         fi
     done < "$REPO/settings/dconf.ini"
@@ -128,6 +176,18 @@ if command -v dconf >/dev/null; then
     fi
 else
     note "dconf not installed - skipped"
+fi
+
+# --- ly ---------------------------------------------------------------------
+echo "== ly"
+if [ -f /etc/ly/config.ini ]; then
+    if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
+        good "empty password login disabled"
+    else
+        bad "allow_empty_password is not false"
+    fi
+else
+    note "/etc/ly/config.ini missing - skipped"
 fi
 
 # --- summary ----------------------------------------------------------------

@@ -1,0 +1,3 @@
+# packages/features/cpu-amd.txt
+# Selected when /proc/cpuinfo reports an AMD CPU.
+amd-ucode
