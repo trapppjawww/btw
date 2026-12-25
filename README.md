@@ -74,8 +74,10 @@ too; that package is listed in `packages/aur-provided.txt`, not built separately
 
 ### 4. Log out and back in
 
-gnome-keyring is unlocked by PAM at login, `gcr-ssh-agent` loads your keys from
-it, and the `kvm` group takes effect. Confirm with:
+gnome-keyring is unlocked by PAM at login and `gcr-ssh-agent` starts with the
+session. It lists public keys from `~/.ssh`; encrypted keys can sign without a
+prompt once their passphrase is stored in the login keyring. The `kvm` group
+also takes effect. Confirm the agent is running with:
 
 ```bash
 ssh-add -l
@@ -103,11 +105,22 @@ git config --global commit.gpgsign true
 git config --global tag.gpgsign true
 git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 echo "238725676+trapppjawww@users.noreply.github.com ssh-ed25519 <signing pubkey>" > ~/.ssh/allowed_signers
+# Optional: also add the old auth key to verify commits signed before the switch.
 git -C ~/dotfiles remote set-url origin git@github.com:trapppjawww/btw.git
 ```
 
-Give both keys a passphrase equal to your login password and the keyring
-unlocks them at login. `gh auth login` is optional, for repo management.
+Give both keys a passphrase equal to your login password. On first use,
+gcr-ssh-agent needs that passphrase stored in the login keyring so it can sign
+without prompting. If it does not offer to remember it, store it explicitly:
+
+```bash
+secret-tool store --label="SSH key: id_ed25519_signing" \
+  unique "ssh-store:$HOME/.ssh/id_ed25519_signing"
+```
+
+`ssh-add -l` only shows that a public key is listed, not that its passphrase is
+stored. Test with a signed commit; it should not prompt. `gh auth login` is
+optional, for repo management.
 
 ### 6. The games drive
 
@@ -217,8 +230,9 @@ machine can run the tests too.
   directly. No GUI git client is installed, so nothing needs it today.
 - **gnome-keyring is unlocked by PAM at login.** `/etc/pam.d/ly` already ships
   the `pam_gnome_keyring.so` hooks, inert until the module is installed.
-  `gcr-ssh-agent` loads the keys from the keyring; verify with `ssh-add -l`
-  after a re-login.
+  `gcr-ssh-agent` lists public keys from `~/.ssh` and gets encrypted keys'
+  passphrases from the login keyring. A listed key is not proof that signing
+  will work without a prompt; verify with a signed commit after re-login.
 - **Commits are SSH-signed.** The signing key has to be registered on GitHub as
   a *Signing Key* (not an Authentication Key) for commits to show as Verified.
 - SSH keys are never tracked here.
