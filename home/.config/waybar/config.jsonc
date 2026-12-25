@@ -31,12 +31,12 @@
         "clock"
     ],
 
-    // Only modules with something behind them on this machine.
+    // Modules that work under niri. Hardware-only modules hide themselves on
+    // machines without that hardware (for example battery on a desktop).
     // Dropped from the default:
     //   sway/workspaces, sway/mode, sway/scratchpad, sway/window,
     //   sway/language             - no Sway IPC under niri
     //   mpd, power-profiles-daemon - not installed
-    //   battery, battery#bat2      - /sys/class/power_supply is empty
     //   backlight                  - /sys/class/backlight is empty
     //   custom/media               - execs a script that does not exist
     //   custom/power               - its menu-file does not exist
@@ -45,6 +45,7 @@
         "custom/volume",
         "custom/microphone",
         "network",
+        "battery",
         "cpu",
         "memory",
         "temperature",
@@ -95,6 +96,18 @@
         "format-linked": " {ifname} (No IP)",
         "format-disconnected": " Disconnected",
         "format-alt": "{ifname}: {ipaddr}/{cidr}"
+    },
+
+    // Waybar hides this module when no battery is present, so one config works
+    // on both the laptop and desktops.
+    "battery": {
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-icons": ["", "", "", "", ""],
+        "tooltip-format": "{timeTo} at {capacity}%"
     },
 
     // Custom modules using scripts for reliable volume percentages
