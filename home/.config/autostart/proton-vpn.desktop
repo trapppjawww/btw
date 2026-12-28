@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Proton VPN
+Exec=/home/tj/.local/bin/protonvpn-app
+Icon=proton-vpn-logo

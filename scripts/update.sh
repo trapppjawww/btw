@@ -441,7 +441,7 @@ fi
 step "done"
 cat <<'EOF'
    Open a new shell for bash changes. Log out and back in for group,
-   keyring/agent, niri and waybar changes. Reboot if the kernel, drivers,
+   keyring/agent, niri and Quickshell changes. Reboot if the kernel, drivers,
    display manager or other session-level packages changed. Then run:
      ./scripts/check.sh
 EOF

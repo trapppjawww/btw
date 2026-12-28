@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+# BlueZ pairing agent for the Quickshell control center.
+#
+# Registers a KeyboardDisplay Agent1 on the system bus and exposes prompts to
+# the shell through JSON files in $XDG_RUNTIME_DIR/quickshell-bt-agent/.
+
+import fcntl
+import json
+import os
+import signal
+import sys
+import time
+
+import dbus
+import dbus.service
+import dbus.mainloop.glib
+from gi.repository import GLib
+
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+STATE_DIR = os.path.join(RUNTIME, "quickshell-bt-agent")
+LOCK_PATH = os.path.join(STATE_DIR, "agent.lock")
+REQUEST_PATH = os.path.join(STATE_DIR, "request.json")
+RESPONSE_PATH = os.path.join(STATE_DIR, "response.json")
+LOG_PATH = os.path.join(STATE_DIR, "agent.log")
+
+AGENT_PATH = "/org/quickshell/btagent"
+AGENT_IFACE = "org.bluez.Agent1"
+DEVICE_IFACE = "org.bluez.Device1"
+
+os.makedirs(STATE_DIR, exist_ok=True)
+
+_lock_fd = open(LOCK_PATH, "w")
+try:
+    fcntl.flock(_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except OSError:
+    sys.exit(0)
+
+
+def log(msg):
+    try:
+        with open(LOG_PATH, "a") as f:
+            f.write(time.strftime("%H:%M:%S ") + str(msg) + "\n")
+    except OSError:
+        pass
+
+
+def write_request(payload):
+    text = json.dumps(payload, separators=(",", ":"))
+    with open(REQUEST_PATH, "w") as f:
+        f.write(text)
+        f.flush()
+        try:
+            os.fsync(f.fileno())
+        except OSError:
+            pass
+
+
+def clear_request(only_id=None):
+    try:
+        if only_id is not None:
+            with open(REQUEST_PATH) as f:
+                raw = f.read().strip()
+            if raw:
+                data = json.loads(raw)
+                if data.get("id") != only_id:
+                    return
+        with open(REQUEST_PATH, "w") as f:
+            f.write("")
+            f.flush()
+    except Exception:
+        pass
+
+
+def read_response():
+    try:
+        with open(RESPONSE_PATH) as f:
+            raw = f.read().strip()
+        if not raw:
+            return None
+        return json.loads(raw)
+    except Exception:
+        return None
+
+
+# Ensure the watched request file exists from the start.
+if not os.path.exists(REQUEST_PATH):
+    with open(REQUEST_PATH, "w") as f:
+        f.write("")
+if not os.path.exists(RESPONSE_PATH):
+    with open(RESPONSE_PATH, "w") as f:
+        f.write("")
+
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+BUS_KIND = os.environ.get("QS_BT_AGENT_BUS", "system")
+bus = dbus.SessionBus() if BUS_KIND == "session" else dbus.SystemBus()
+
+_seq = 0
+
+
+def next_id():
+    global _seq
+    _seq += 1
+    return "%d-%d-%d" % (os.getpid(), int(time.time() * 1000), _seq)
+
+
+def device_name(path):
+    try:
+        obj = bus.get_object("org.bluez", path)
+        props = dbus.Interface(obj, "org.freedesktop.DBus.Properties")
+        for key in ("Alias", "Name", "Address"):
+            try:
+                value = str(props.Get(DEVICE_IFACE, key))
+                if value:
+                    return value
+            except Exception:
+                pass
+    except Exception:
+        pass
+    try:
+        return str(path).rsplit("/", 1)[-1]
+    except Exception:
+        return "Bluetooth device"
+
+
+def ask(kind, device_path, timeout=60, **extra):
+    req_id = next_id()
+    payload = {
+        "id": req_id,
+        "kind": kind,
+        "device": device_name(device_path),
+        "path": str(device_path),
+    }
+    payload.update({k: v for k, v in extra.items() if v is not None})
+    log("request %s %s" % (kind, payload.get("device")))
+    write_request(payload)
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        data = read_response()
+        if data and data.get("id") == req_id:
+            clear_request(only_id=req_id)
+            try:
+                with open(RESPONSE_PATH, "w") as f:
+                    f.write("")
+            except OSError:
+                pass
+            if not data.get("accept", False):
+                log("rejected %s" % kind)
+                raise dbus.exceptions.DBusException(
+                    "Pairing rejected by user", name="org.bluez.Error.Rejected"
+                )
+            log("accepted %s value=%r" % (kind, data.get("value")))
+            return data.get("value")
+        time.sleep(0.05)
+
+    clear_request(only_id=req_id)
+    log("timed out %s" % kind)
+    raise dbus.exceptions.DBusException(
+        "Pairing request timed out", name="org.bluez.Error.Rejected"
+    )
+
+
+class Agent(dbus.service.Object):
+    @dbus.service.method(AGENT_IFACE, in_signature="", out_signature="")
+    def Release(self):
+        log("Release")
+
+    @dbus.service.method(AGENT_IFACE, in_signature="", out_signature="")
+    def Cancel(self):
+        log("Cancel")
+        clear_request()
+
+    @dbus.service.method(AGENT_IFACE, in_signature="o", out_signature="")
+    def RequestAuthorization(self, device):
+        ask("authorize", device)
+
+    @dbus.service.method(AGENT_IFACE, in_signature="ou", out_signature="")
+    def RequestConfirmation(self, device, passkey):
+        ask("confirm", device, passkey=int(passkey))
+
+    @dbus.service.method(AGENT_IFACE, in_signature="o", out_signature="u")
+    def RequestPasskey(self, device):
+        value = ask("passkey", device)
+        try:
+            return dbus.UInt32(int(str(value).strip()))
+        except Exception:
+            raise dbus.exceptions.DBusException(
+                "Invalid passkey", name="org.bluez.Error.Rejected"
+            )
+
+    @dbus.service.method(AGENT_IFACE, in_signature="os", out_signature="")
+    def DisplayPinCode(self, device, pincode):
+        req_id = next_id()
+        payload = {
+            "id": req_id,
+            "kind": "display-pin",
+            "device": device_name(device),
+            "path": str(device),
+            "pin": str(pincode),
+        }
+        log("display-pin %s" % payload["device"])
+        write_request(payload)
+        GLib.timeout_add(12000, lambda: clear_request(only_id=req_id) or False)
+
+    @dbus.service.method(AGENT_IFACE, in_signature="ouq", out_signature="")
+    def DisplayPasskey(self, device, passkey, entered):
+        req_id = next_id()
+        payload = {
+            "id": req_id,
+            "kind": "display-passkey",
+            "device": device_name(device),
+            "path": str(device),
+            "passkey": int(passkey),
+            "entered": int(entered),
+        }
+        log("display-passkey %s %06d" % (payload["device"], int(passkey)))
+        write_request(payload)
+        GLib.timeout_add(12000, lambda: clear_request(only_id=req_id) or False)
+
+    @dbus.service.method(AGENT_IFACE, in_signature="o", out_signature="s")
+    def RequestPinCode(self, device):
+        value = ask("pincode", device)
+        return dbus.String(str(value or ""))
+
+    @dbus.service.method(AGENT_IFACE, in_signature="os", out_signature="")
+    def AuthorizeService(self, device, uuid):
+        ask("authorize-service", device, uuid=str(uuid))
+
+
+def main():
+    agent = Agent(bus, AGENT_PATH)
+    manager = None
+    if BUS_KIND != "session":
+        manager = dbus.Interface(
+            bus.get_object("org.bluez", "/org/bluez"), "org.bluez.AgentManager1"
+        )
+        try:
+            manager.RegisterAgent(dbus.ObjectPath(AGENT_PATH), "KeyboardDisplay")
+            manager.RequestDefaultAgent(dbus.ObjectPath(AGENT_PATH))
+            log("registered agent")
+        except Exception as e:
+            log("register failed: %s" % e)
+            print("qs-bt-agent: register failed:", e, file=sys.stderr)
+            sys.exit(1)
+    else:
+        log("session test mode")
+
+    loop = GLib.MainLoop()
+
+    def shutdown(*_args):
+        if manager is not None:
+            try:
+                manager.UnregisterAgent(dbus.ObjectPath(AGENT_PATH))
+            except Exception:
+                pass
+        log("shutdown")
+        loop.quit()
+
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+
+    print("qs-bt-agent ready", flush=True)
+    loop.run()
+
+
+if __name__ == "__main__":
+    main()

@@ -218,7 +218,9 @@ machine can run the tests too.
 ## Notes
 
 - **The niri config is niri 26.04's default plus `repeat-delay`/`repeat-rate`
-  and startup lines for waybar and swaybg.** The wallpaper ships at
+  and a startup line for Quickshell.** Quickshell lives in
+  `home/.config/quickshell/` and provides the bar, wallpaper, notifications,
+  launcher, lock screen, OSD and control center. The wallpaper ships at
   `home/.config/btw/wallpaper.png` and is referenced through `$HOME`, so no
   path contains a username. After a niri upgrade, re-diff against
   `/usr/share/doc/niri/default-config.kdl` to pick up new default binds.

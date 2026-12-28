@@ -21,22 +21,21 @@
 #   gnome-keyring      - secret store; gcr-ssh-agent loads SSH keys from it
 #   github-cli         - repo management only, not needed at runtime
 #   noto-fonts-emoji   - colour emoji; Discord and other Electron apps render
-#                        emoji as blank boxes without one
-#   otf-font-awesome   - icon glyphs for waybar; /etc/xdg/waybar/style.css
-#                        asks for FontAwesome first, and Nerd Fonts 3.5.1 is
-#                        missing three of the glyphs the config uses
-#   pavucontrol        - mixer opened by the waybar volume module's on-click
+#                        emoji as blank boxes without one, and the Quickshell
+#                        launcher emoji picker uses it
 #   pkgfile            - which package owns a file; services/system.txt enables
 #                        pkgfile-update.timer. .bashrc sources the command-not-found hook
 #   pkgstats           - weekly anonymous package stats for the Arch project;
 #                        the package enables pkgstats.timer itself
-#   playerctl          - niri media keybinds (otherwise only a waybar dependency)
+#   playerctl          - niri media keybinds
 #   plocate            - locate database; the package enables
 #                        plocate-updatedb.timer itself. etc/updatedb.conf sets
 #                        PRUNE_BIND_MOUNTS=no so the @home btrfs subvolume is
 #                        indexed. /mnt stays pruned, so the games drive is not.
 #   qemu-base          - hypervisor (qemu-system-x86 + qemu-img), runs vm/vm.sh
 #   qemu-ui-gtk        - GTK display backend; qemu-base ships no display at all
+#   quickshell         - desktop shell: bar, launcher, notifications, lock
+#                        screen, control center, wallpapers, tray and OSD
 #   reflector          - refreshes /etc/pacman.d/mirrorlist on boot;
 #                        services/system.txt enables reflector.service, not the
 #                        weekly timer (enabling both is redundant)
@@ -44,8 +43,8 @@
 #                        nerd-font-symbols preset and needs ttf-firacode-nerd
 #   ttf-firacode-nerd  - Nerd Font, for anything that wants one
 #   wl-clipboard       - wl-copy/wl-paste; opencode lists it for clipboard
-#                        support on Wayland, and nothing else on this setup
-#                        provides a clipboard you can drive from a terminal
+#                        support on Wayland, and the Quickshell launcher uses
+#                        wl-copy for calculator and emoji results
 
 alacritty
 base
@@ -64,7 +63,6 @@ edk2-ovmf
 efibootmgr
 fakeroot
 fuse2
-fuzzel
 fzf
 ghostscript
 git
@@ -79,18 +77,14 @@ linux
 linux-firmware
 lvm2
 ly
-mako
 mkinitcpio
 nano
 neovim
 networkmanager
-network-manager-applet
 niri
 noto-fonts-emoji
 ntsync-autoload
 opencode
-otf-font-awesome
-pavucontrol
 pipewire
 pipewire-alsa
 pipewire-jack
@@ -101,20 +95,17 @@ playerctl
 plocate
 qemu-base
 qemu-ui-gtk
+quickshell
 reflector
 smartmontools
 snapper
 steam
 starship
 sudo
-swaybg
-swayidle
-swaylock
 system-config-printer
 tmux
 ttf-firacode-nerd
 ufw
-waybar
 wget
 wireplumber
 wl-clipboard

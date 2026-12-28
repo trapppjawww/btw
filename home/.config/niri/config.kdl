@@ -23,8 +23,7 @@ input {
 
 	repeat-delay 225
 	repeat-rate 60
-        // Enable numlock on startup, omitting this setting disables it.
-        numlock
+        // Numlock left off by default (omitting this setting disables it).
     }
 
     // Next sections include libinput settings.
@@ -269,15 +268,9 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 
-// Start waybar after a short delay. Ignore a stale NIRI_SOCKET from a
-// previous compositor start and point at the live niri IPC socket.
-spawn-sh-at-startup "sleep 1; export NIRI_SOCKET=$(ls -t /run/user/$(id -u)/niri.*.sock | head -1); exec waybar"
-
-// Wallpaper. Ships in the repo and is symlinked into $HOME by link.sh.
-spawn-sh-at-startup "exec swaybg -i \"$HOME/.config/btw/wallpaper.png\" -m fill"
-
-// To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
-// spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
+// Quickshell provides the bar, wallpaper, notifications, launcher, lock screen
+// and control center. Config lives in ~/.config/quickshell (tracked in dotfiles).
+spawn-sh-at-startup "exec qs"
 
 hotkey-overlay {
     // Uncomment this line to disable the "Important Hotkeys" pop-up at startup.
@@ -381,8 +374,8 @@ binds {
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+T hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
-    Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
+    Mod+D hotkey-overlay-title="Run an Application: Quickshell launcher" { spawn-sh "qs ipc call shell toggleLauncher"; }
+    Super+Alt+L hotkey-overlay-title="Lock the Screen: Quickshell" { spawn-sh "qs ipc call shell lock"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.

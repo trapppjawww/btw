@@ -1,0 +1,64 @@
+#!/usr/bin/python
+# Wrapper for /usr/bin/protonvpn-app.
+#
+# Proton VPN 4.22.0 exports a StatusNotifierItem tray icon with:
+#   - ItemIsMenu=true, which makes tray hosts use the DBusMenu path instead
+#     of calling Activate; and
+#   - no left-click callback registered (TrayIcon.set_left_click is never
+#     called), so Activate is a no-op anyway.
+#
+# Advertise ItemIsMenu=false and wire Activate to the existing Show/Hide
+# toggle used by the tray menu.
+
+import re
+import sys
+
+import dbus
+import dbus.service
+
+from proton.vpn.app.gtk.widgets.main import tray_icon, tray_indicator
+
+_orig_get = tray_icon._StatusNotifierItem.Get
+_orig_get_all = tray_icon._StatusNotifierItem.GetAll
+
+
+class _PatchedSNI(tray_icon._StatusNotifierItem):
+    @dbus.service.method(
+        dbus_interface="org.freedesktop.DBus.Properties",
+        in_signature="ss", out_signature="v",
+    )
+    def Get(self, interface, prop):
+        if (interface == tray_icon.SNI_INTERFACE
+                and prop == tray_icon.StatusNotifierItemProperty.ITEM_IS_MENU.value):
+            return dbus.Boolean(False)
+        return _orig_get(self, interface, prop)
+
+    @dbus.service.method(
+        dbus_interface="org.freedesktop.DBus.Properties",
+        in_signature="s", out_signature="a{sv}",
+    )
+    def GetAll(self, interface):
+        props = _orig_get_all(self, interface)
+        if interface == tray_icon.SNI_INTERFACE:
+            props[tray_icon.StatusNotifierItemProperty.ITEM_IS_MENU.value] = dbus.Boolean(False)
+        return props
+
+
+tray_icon._StatusNotifierItem = _PatchedSNI
+
+_orig_setup = tray_indicator.TrayIndicator.setup
+
+
+def _setup_with_left_click(self, main_window):
+    _orig_setup(self, main_window)
+    if self._tray is not None:
+        self._tray.set_left_click(self.activate_toggle_app_visibility_menu_entry)
+
+
+tray_indicator.TrayIndicator.setup = _setup_with_left_click
+
+from proton.vpn.app.gtk.__main__ import main
+
+if __name__ == "__main__":
+    sys.argv[0] = re.sub(r"(-script\.pyw|\.exe)?$", "", sys.argv[0])
+    sys.exit(main())

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# Query/toggle Proton VPN through its StatusNotifierItem DBusMenu.
+# Usage: qs-protonvpn status|toggle
+
+import sys
+import dbus
+
+PREFIX = "org.kde.StatusNotifierItem-proton.vpn.app.gtk"
+
+
+def find_menu(bus):
+    for name in bus.list_names():
+        sname = str(name)
+        if sname.startswith(PREFIX):
+            try:
+                obj = bus.get_object(sname, "/MenuBar")
+                menu = dbus.Interface(obj, "com.canonical.dbusmenu")
+                layout = menu.GetLayout(
+                    dbus.Int32(0), dbus.Int32(-1),
+                    dbus.Array([], signature="s"),
+                    dbus_interface="com.canonical.dbusmenu"
+                )
+                return menu, layout
+            except Exception:
+                continue
+    return None, None
+
+
+def flatten(layout):
+    if not layout or len(layout) < 2:
+        return []
+    root = layout[1]
+    out = []
+
+    def walk(node):
+        if not isinstance(node, (tuple, list)) or len(node) < 3:
+            return
+        try:
+            nid = int(node[0])
+            props = dict(node[1])
+        except Exception:
+            return
+        out.append((nid, props))
+        children = node[2]
+        if children:
+            for child in children:
+                walk(child)
+
+    walk(root)
+    return out
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "status"
+    bus = dbus.SessionBus()
+    menu, layout = find_menu(bus)
+    if menu is None:
+        print("unavailable")
+        return 0
+
+    items = flatten(layout)
+    target = None
+    for nid, props in items:
+        label = str(props.get("label", "")).strip()
+        if label in ("Connect", "Disconnect", "Cancel"):
+            target = (nid, label)
+            break
+        if label.lower().startswith("connecting") or label.lower().startswith("disconnecting"):
+            target = (nid, "Cancel")
+            break
+
+    if target is None:
+        print("unavailable")
+        return 0
+
+    nid, label = target
+    if mode == "toggle":
+        menu.Event(
+            dbus.Int32(nid), dbus.String("clicked"),
+            dbus.String("", variant_level=1), dbus.UInt32(0),
+            dbus_interface="com.canonical.dbusmenu"
+        )
+        print("ok")
+        return 0
+
+    if label == "Disconnect":
+        print("connected")
+    elif label == "Connect":
+        print("disconnected")
+    else:
+        print("connecting")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
