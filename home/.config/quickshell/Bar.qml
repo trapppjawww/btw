@@ -183,7 +183,7 @@ PanelWindow {
             "sh", "-c",
             "top -bn1 | awk '/^%Cpu/ {printf \"%d \", 100-$8}'; " +
             "free | awk '/^Mem:/ {printf \"%d \", int($3*100/$2)}'; " +
-            "sensors 2>/dev/null | awk '/Package id 0:/ {gsub(/[+°C]/,\"\",$4); printf \"%d\", int($4)}'"
+            "sensors 2>/dev/null | awk '/^Tccd1:/ {gsub(/[+°C]/,\"\",$2); ccd=$2} /^Tctl:/ {gsub(/[+°C]/,\"\",$2); ctl=$2} /Package id 0:/ {gsub(/[+°C]/,\"\",$4); pkg=$4} END {v=pkg; if (v==\"\") v=ccd; if (v==\"\") v=ctl; if (v!=\"\") printf \"%d\", int(v)}'"
         ]
         stdout: StdioCollector {
             id: statsOut
