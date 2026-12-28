@@ -16,7 +16,11 @@ import sys
 import dbus
 import dbus.service
 
-from proton.vpn.app.gtk.widgets.main import tray_icon, tray_indicator
+try:
+    from proton.vpn.app.gtk.widgets.main import tray_icon, tray_indicator
+except ImportError:
+    # proton-vpn-gtk-app is not installed on this machine; nothing to wrap.
+    sys.exit(0)
 
 _orig_get = tray_icon._StatusNotifierItem.Get
 _orig_get_all = tray_icon._StatusNotifierItem.GetAll

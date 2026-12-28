@@ -1,5 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Proton VPN
-Exec=/home/tj/.local/bin/protonvpn-app
+Exec=sh -c "exec ~/.local/bin/protonvpn-app"
+TryExec=/usr/bin/protonvpn-app
 Icon=proton-vpn-logo
