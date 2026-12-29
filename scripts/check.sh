@@ -71,9 +71,9 @@ echo "== display manager"
 if [ -e /etc/systemd/system/display-manager.service ]; then
     dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
     case "$dm" in
-        *"/ly@tty1.service") good "display-manager points to ly@tty1.service" ;;
+        *"/greetd.service") good "display-manager points to greetd.service" ;;
         *)
-            bad "competing display-manager alias points to ${dm##*/} (ly@tty1 owns tty1)"
+            bad "competing display-manager alias points to ${dm##*/} (greetd owns tty1)"
             ;;
     esac
 else
@@ -106,6 +106,16 @@ while read -r group; do
     fi
 done < <(list "$REPO/groups.txt")
 
+if id -u greeter >/dev/null 2>&1 && getent group video >/dev/null 2>&1; then
+    if id -nG greeter | tr ' ' '\n' | grep -qx video; then
+        good "greeter is in group video"
+    else
+        bad "greeter is not in group video"
+    fi
+else
+    note "greeter/video not present - skipped"
+fi
+
 # --- dotfiles ---------------------------------------------------------------
 echo "== dotfiles"
 while IFS= read -r -d '' file; do
@@ -137,6 +147,14 @@ while IFS= read -r -d '' file; do
         bad "/etc/$rel differs from the repo"
     fi
 done < <(find "$REPO/etc" -type f -print0 | sort -z)
+
+if [ -f "$REPO/home/.config/quickshell/Theme.qml" ] && [ -f "$REPO/etc/greetd/quickshell/Theme.qml" ]; then
+    if cmp -s "$REPO/home/.config/quickshell/Theme.qml" "$REPO/etc/greetd/quickshell/Theme.qml"; then
+        good "greeter Theme.qml matches the user shell"
+    else
+        bad "etc/greetd/quickshell/Theme.qml differs from home/.config/quickshell/Theme.qml"
+    fi
+fi
 
 # --- dconf ------------------------------------------------------------------
 echo "== dconf"

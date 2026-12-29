@@ -1,0 +1,15 @@
+// Minimal niri session for the Quickshell greeter. greetd owns the tty and PAM;
+// niri only hosts the greeter surface and exits as soon as Quickshell exits
+// after handing the chosen session to greetd.
+spawn-sh-at-startup "qs -p /etc/greetd/quickshell; niri msg action quit --skip-confirmation"
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+prefer-no-csd
+
+layout {
+    gaps 0
+    background-color "#000000"
+}

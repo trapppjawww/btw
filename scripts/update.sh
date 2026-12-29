@@ -212,12 +212,12 @@ fi
 if [ -e /etc/systemd/system/display-manager.service ]; then
     dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
     case "$dm" in
-        *"/ly@tty1.service") ;;
+        *"/greetd.service"|*"/ly@tty1.service") ;;
         *)
             if [ "$PRUNE" -eq 1 ] && [ "${#extra[@]}" -gt 0 ]; then
                 note "display-manager: ${dm##*/} will be disabled when pruning"
             else
-                note "WARNING display-manager currently points to ${dm##*/}; disable it before enabling ly@tty1"
+                note "WARNING display-manager currently points to ${dm##*/}; disable it before enabling greetd"
             fi
             ;;
     esac
@@ -330,9 +330,13 @@ while read -r unit; do
     esac
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
         note "ok   $unit"
-    elif [ "$unit" = "ly@tty1.service" ]; then
+    elif [ "$unit" = "greetd.service" ] || [ "$unit" = "ly@tty1.service" ]; then
         # Do not start a second login manager on tty1 while the current
         # session is still active; it takes over on the next boot.
+        if [ "$unit" = "greetd.service" ] && systemctl is-enabled --quiet ly@tty1.service 2>/dev/null; then
+            sudo systemctl disable ly@tty1.service
+            note "off  ly@tty1.service (superseded by greetd)"
+        fi
         sudo systemctl enable "$unit"
         note "on   $unit (starts on next boot)"
     else
@@ -344,7 +348,7 @@ done < <(list "$NEXT/services/system.txt")
 if [ -e /etc/systemd/system/display-manager.service ]; then
     dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
     case "$dm" in
-        *"/ly@tty1.service") ;;
+        *"/greetd.service"|*"/ly@tty1.service") ;;
         *) note "WARNING another display manager is active: ${dm##*/}" ;;
     esac
 fi
@@ -370,6 +374,18 @@ for group in "${missing_groups[@]}"; do
 done
 if [ "${#missing_groups[@]}" -eq 0 ]; then
     note "already in all declared groups"
+fi
+
+step "greeter group"
+if id -u greeter >/dev/null 2>&1 && getent group video >/dev/null 2>&1; then
+    if id -nG greeter | tr ' ' '\n' | grep -qx video; then
+        note "greeter is already in video"
+    else
+        sudo usermod -aG video greeter
+        note "added greeter to video"
+    fi
+else
+    note "greeter/video not present - skipped"
 fi
 
 step "ly"
@@ -409,7 +425,7 @@ if [ "${#extra[@]}" -gt 0 ]; then
         if [ -e /etc/systemd/system/display-manager.service ]; then
             dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
             case "$dm" in
-                *"/ly@tty1.service") ;;
+                *"/greetd.service"|*"/ly@tty1.service") ;;
                 *)
                     old_dm="${dm##*/}"
                     if sudo systemctl disable "$old_dm" 2>/dev/null; then

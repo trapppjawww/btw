@@ -20,6 +20,8 @@
 #                        needs the fzf binary
 #   gnome-keyring      - secret store; gcr-ssh-agent loads SSH keys from it
 #   github-cli         - repo management only, not needed at runtime
+#   greetd             - greeter daemon; runs the Quickshell login screen
+#                        (ly stays installed as a fallback until verified)
 #   noto-fonts-emoji   - colour emoji; Discord and other Electron apps render
 #                        emoji as blank boxes without one, and the Quickshell
 #                        launcher emoji picker uses it
@@ -69,6 +71,7 @@ git
 github-cli
 gnome-keyring
 gnu-free-fonts
+greetd
 gst-plugin-pipewire
 htop
 less
@@ -78,7 +81,6 @@ linux-firmware
 lvm2
 ly
 mkinitcpio
-nano
 neovim
 networkmanager
 niri

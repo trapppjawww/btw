@@ -1,0 +1,8 @@
+[terminal]
+vt = 1
+
+[default_session]
+# Run niri as the greeter compositor inside a private session bus. Quickshell
+# draws the login UI on top of it and hands the authenticated session to greetd.
+command = "sh /etc/greetd/start-greeter.sh"
+user = "greeter"

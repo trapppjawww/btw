@@ -77,6 +77,29 @@ elif [ -f /etc/updatedb.conf ]; then
     note "updatedb.conf already matches"
 fi
 
+# Remaining etc/ files (greetd config, greeter QML, etc.) are copied verbatim.
+while IFS= read -r -d '' file; do
+    rel="${file#"$REPO/etc/"}"
+    case "$rel" in
+        pacman.conf|updatedb.conf) continue ;;
+    esac
+    dest="/etc/$rel"
+    if [ -e "$dest" ] && cmp -s "$file" "$dest"; then
+        note "ok   /etc/$rel"
+        continue
+    fi
+    if [ -e "$dest" ]; then
+        diff -u "$dest" "$file" | sed 's/^/   /' || true
+        if ! confirm "overwrite /etc/$rel?"; then
+            note "skipped /etc/$rel"
+            continue
+        fi
+        sudo cp -a "$dest" "$dest.bak.$(date +%F-%H%M%S)"
+    fi
+    sudo install -Dm 644 "$file" "$dest"
+    note "installed /etc/$rel"
+done < <(find "$REPO/etc" -type f -print0 | sort -z)
+
 # --- 3/7 services -----------------------------------------------------------
 step "3/7 services"
 while read -r unit; do
@@ -90,8 +113,12 @@ while read -r unit; do
     esac
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
         note "ok   $unit"
-    elif [ "$unit" = "ly@tty1.service" ]; then
+    elif [ "$unit" = "greetd.service" ] || [ "$unit" = "ly@tty1.service" ]; then
         # Avoid taking tty1 away from an existing session; start on next boot.
+        if [ "$unit" = "greetd.service" ] && systemctl is-enabled --quiet ly@tty1.service 2>/dev/null; then
+            sudo systemctl disable ly@tty1.service
+            note "off  ly@tty1.service (superseded by greetd)"
+        fi
         sudo systemctl enable "$unit"
         note "on   $unit (starts on next boot)"
     else
@@ -101,7 +128,7 @@ while read -r unit; do
 done < <(list "$REPO/services/system.txt")
 
 if [ -e /etc/systemd/system/display-manager.service ]; then
-    note "WARNING: another display manager is enabled - disable it, or ly@tty1 loses"
+    note "WARNING: another display manager is enabled - disable it, or greetd loses"
 fi
 
 printf '\n   -- user services --\n'
@@ -134,6 +161,16 @@ while read -r group; do
         note "on   $group - log out and back in for it to take effect"
     fi
 done < <(list "$REPO/groups.txt")
+
+# The greeter compositor needs DRM access through the greeter account.
+if id -u greeter >/dev/null 2>&1 && getent group video >/dev/null 2>&1; then
+    if id -nG greeter | tr ' ' '\n' | grep -qx video; then
+        note "ok   greeter in video"
+    else
+        sudo usermod -aG video greeter
+        note "on   greeter in video"
+    fi
+fi
 
 # --- 5/7 ly -----------------------------------------------------------------
 # ly ships allow_empty_password = true, which lets an empty password log in.

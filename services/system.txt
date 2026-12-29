@@ -7,7 +7,7 @@ bluetooth.service
 cups.path
 cups.service
 cups.socket
-ly@tty1.service
+greetd.service
 NetworkManager-dispatcher.service
 NetworkManager-wait-online.service
 NetworkManager.service
