@@ -26,9 +26,9 @@ confirm() {
     [[ "$reply" == [yY] ]]
 }
 
-# --- 1/7 pacman.conf --------------------------------------------------------
+# --- 1/6 pacman.conf --------------------------------------------------------
 # First, because multilib has to be on before steam can be installed.
-step "1/7 pacman.conf"
+step "1/6 pacman.conf"
 if [ -f /etc/pacman.conf ] && ! cmp -s "$REPO/etc/pacman.conf" /etc/pacman.conf; then
     note "diff (/etc/pacman.conf -> repo):"
     diff -u /etc/pacman.conf "$REPO/etc/pacman.conf" | sed 's/^/   /' || true
@@ -43,8 +43,8 @@ else
     note "already matches"
 fi
 
-# --- 2/7 packages -----------------------------------------------------------
-step "2/7 packages"
+# --- 2/6 packages -----------------------------------------------------------
+step "2/6 packages"
 if ! pkgs_raw="$("$REPO/scripts/manifest.sh" packages)"; then
     note "could not resolve the package manifest"
     exit 1
@@ -100,8 +100,8 @@ while IFS= read -r -d '' file; do
     note "installed /etc/$rel"
 done < <(find "$REPO/etc" -type f -print0 | sort -z)
 
-# --- 3/7 services -----------------------------------------------------------
-step "3/7 services"
+# --- 3/6 services -----------------------------------------------------------
+step "3/6 services"
 while read -r unit; do
     case "$unit" in
         snapper-*)
@@ -113,12 +113,8 @@ while read -r unit; do
     esac
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
         note "ok   $unit"
-    elif [ "$unit" = "greetd.service" ] || [ "$unit" = "ly@tty1.service" ]; then
+    elif [ "$unit" = "greetd.service" ]; then
         # Avoid taking tty1 away from an existing session; start on next boot.
-        if [ "$unit" = "greetd.service" ] && systemctl is-enabled --quiet ly@tty1.service 2>/dev/null; then
-            sudo systemctl disable ly@tty1.service
-            note "off  ly@tty1.service (superseded by greetd)"
-        fi
         sudo systemctl enable "$unit"
         note "on   $unit (starts on next boot)"
     else
@@ -146,8 +142,8 @@ else
     list "$REPO/services/user.txt" | sed 's/^/   /'
 fi
 
-# --- 4/7 groups -------------------------------------------------------------
-step "4/7 groups"
+# --- 4/6 groups -------------------------------------------------------------
+step "4/6 groups"
 me="$(id -un)"
 while read -r group; do
     if ! getent group "$group" >/dev/null; then
@@ -172,23 +168,8 @@ if id -u greeter >/dev/null 2>&1 && getent group video >/dev/null 2>&1; then
     fi
 fi
 
-# --- 5/7 ly -----------------------------------------------------------------
-# ly ships allow_empty_password = true, which lets an empty password log in.
-step "5/7 ly"
-if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
-    note "already set"
-else
-    sudo sed -i 's/^allow_empty_password = true$/allow_empty_password = false/' /etc/ly/config.ini
-    if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
-        note "allow_empty_password = false"
-    else
-        note "FAILED - check /etc/ly/config.ini by hand"
-        exit 1
-    fi
-fi
-
-# --- 6/7 dconf --------------------------------------------------------------
-step "6/7 dconf settings"
+# --- 5/6 dconf --------------------------------------------------------------
+step "5/6 dconf settings"
 if command -v dconf >/dev/null; then
     dconf load / < "$REPO/settings/dconf.ini"
     note "loaded settings/dconf.ini"
@@ -196,8 +177,8 @@ else
     note "dconf not installed - skipped"
 fi
 
-# --- 7/7 dotfiles -----------------------------------------------------------
-step "7/7 dotfiles"
+# --- 6/6 dotfiles -----------------------------------------------------------
+step "6/6 dotfiles"
 "$REPO/scripts/link.sh"
 
 # --- manual -----------------------------------------------------------------

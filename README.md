@@ -171,14 +171,10 @@ manually because older clones do not have it yet.
    GPU userspace, then copies the remaining files in `etc/` into `/etc`.
 3. Enables the units in `services/system.txt` and `services/user.txt`. It skips
    the snapper timers with a warning if `/etc/snapper/configs` is empty, and
-   warns if a different display manager is enabled. `greetd` takes over tty1
-   from `ly` (which stays installed as a fallback until the greeter is
-   verified).
+   warns if a different display manager is enabled. `greetd` owns tty1.
 4. Adds you to the groups in `groups.txt` and the `greeter` account to `video`.
-5. Keeps `allow_empty_password = false` in `/etc/ly/config.ini` for the ly
-   fallback. ly ships it as `true`, which lets an empty password log in.
-6. `dconf load / < settings/dconf.ini`.
-7. `scripts/link.sh`, which symlinks `home/` into place, backs up anything it
+5. `dconf load / < settings/dconf.ini`.
+6. `scripts/link.sh`, which symlinks `home/` into place, backs up anything it
    replaces, and prunes symlinks for files removed from the repo.
 
 It is safe to re-run: packages use `--needed`, service enables and group adds
@@ -193,7 +189,6 @@ It assumes you already have sudo, and it will not add you to the sudo group.
 - The games drive: the format script, the `/mnt/ssd` fstab entry, and the Steam
   library on it are all outside this repo.
 - SSH keys, git identity and `gh auth` - machine-specific and interactive.
-- Removing `ly` automatically once the Quickshell greeter is verified.
 
 ## Checking for drift
 
@@ -203,9 +198,9 @@ It assumes you already have sudo, and it will not add you to the sudo group.
 
 Reports resolved hardware features, packages missing from or extra to the
 resolved manifest, units that aren't enabled, missing group membership,
-missing/unlinked/changed dotfiles, `/etc` differences, missing dconf keys
-(matched per section), and the ly empty-password setting. It changes nothing
-and exits non-zero if it finds drift.
+missing/unlinked/changed dotfiles, `/etc` differences, and missing dconf keys
+(matched per section). It changes nothing and exits non-zero if it finds
+drift.
 
 ## Testing
 
@@ -230,10 +225,8 @@ machine can run the tests too.
   session from `etc/greetd/niri.kdl` as the `greeter` user, and Quickshell
   loads the greeter copy in `etc/greetd/quickshell/` (a readable copy of
   `Theme.qml` and the wallpaper lives there because the greeter cannot read
-  `$HOME`). After authentication it launches `/usr/bin/niri-session`. `ly`
-  remains installed but disabled as a fallback; remove it from
-  `packages/common.txt` once the greeter is verified. If you change
-  `home/.config/quickshell/Theme.qml`, copy it to
+  `$HOME`). After authentication it launches `/usr/bin/niri-session`. If you
+  change `home/.config/quickshell/Theme.qml`, copy it to
   `etc/greetd/quickshell/Theme.qml` (`scripts/check.sh` reports drift).
 - **Local shell functions are preserved.** `.bashrc` sources
   `~/.config/bash/functions.d/*.bash` if present and adds `~/.local/bin` to
@@ -242,8 +235,7 @@ machine can run the tests too.
   block, so it is available in terminals but not in apps niri launches
   directly. No GUI git client is installed, so nothing needs it today.
 - **gnome-keyring is unlocked by PAM at login.** `etc/pam.d/greetd` carries the
-  same `pam_gnome_keyring.so` hooks as `/etc/pam.d/ly`, inert until the module
-  is installed.
+  `pam_gnome_keyring.so` hooks, inert until the module is installed.
   `gcr-ssh-agent` lists public keys from `~/.ssh` and gets encrypted keys'
   passphrases from the login keyring. A listed key is not proof that signing
   will work without a prompt; verify with a signed commit after re-login.

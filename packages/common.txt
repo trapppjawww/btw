@@ -13,7 +13,7 @@
 #   base-devel         - the AUR build toolchain; aur.txt builds need it
 #   bash-completion    - programmable tab completion; /etc/bash.bashrc sources
 #                        it for interactive shells, so .bashrc does not
-#   brightnessctl      - niri brightness keybinds and ly F5/F6
+#   brightnessctl      - niri brightness keybinds
 #   edk2-ovmf          - UEFI firmware for the VM in vm/
 #   fuse2              - AppImage support; runtime dependency of appimagelauncher
 #   fzf                - the tmux-fzf plugin in home/.config/tmux/tmux.conf
@@ -21,7 +21,6 @@
 #   gnome-keyring      - secret store; gcr-ssh-agent loads SSH keys from it
 #   github-cli         - repo management only, not needed at runtime
 #   greetd             - greeter daemon; runs the Quickshell login screen
-#                        (ly stays installed as a fallback until verified)
 #   noto-fonts-emoji   - colour emoji; Discord and other Electron apps render
 #                        emoji as blank boxes without one, and the Quickshell
 #                        launcher emoji picker uses it
@@ -79,7 +78,6 @@ libpulse
 linux
 linux-firmware
 lvm2
-ly
 mkinitcpio
 neovim
 networkmanager

@@ -196,18 +196,6 @@ else
     note "dconf not installed - skipped"
 fi
 
-# --- ly ---------------------------------------------------------------------
-echo "== ly"
-if [ -f /etc/ly/config.ini ]; then
-    if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
-        good "empty password login disabled"
-    else
-        bad "allow_empty_password is not false"
-    fi
-else
-    note "/etc/ly/config.ini missing - skipped"
-fi
-
 # --- summary ----------------------------------------------------------------
 echo
 if [ "$issues" -eq 0 ]; then

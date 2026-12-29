@@ -206,13 +206,10 @@ if [ "${#missing_groups[@]}" -gt 0 ]; then
 else
     note "groups: already a member"
 fi
-if [ -f /etc/ly/config.ini ] && ! grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
-    note "set allow_empty_password = false in /etc/ly/config.ini"
-fi
 if [ -e /etc/systemd/system/display-manager.service ]; then
     dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
     case "$dm" in
-        *"/greetd.service"|*"/ly@tty1.service") ;;
+        *"/greetd.service") ;;
         *)
             if [ "$PRUNE" -eq 1 ] && [ "${#extra[@]}" -gt 0 ]; then
                 note "display-manager: ${dm##*/} will be disabled when pruning"
@@ -330,13 +327,9 @@ while read -r unit; do
     esac
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
         note "ok   $unit"
-    elif [ "$unit" = "greetd.service" ] || [ "$unit" = "ly@tty1.service" ]; then
+    elif [ "$unit" = "greetd.service" ]; then
         # Do not start a second login manager on tty1 while the current
         # session is still active; it takes over on the next boot.
-        if [ "$unit" = "greetd.service" ] && systemctl is-enabled --quiet ly@tty1.service 2>/dev/null; then
-            sudo systemctl disable ly@tty1.service
-            note "off  ly@tty1.service (superseded by greetd)"
-        fi
         sudo systemctl enable "$unit"
         note "on   $unit (starts on next boot)"
     else
@@ -348,7 +341,7 @@ done < <(list "$NEXT/services/system.txt")
 if [ -e /etc/systemd/system/display-manager.service ]; then
     dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
     case "$dm" in
-        *"/greetd.service"|*"/ly@tty1.service") ;;
+        *"/greetd.service") ;;
         *) note "WARNING another display manager is active: ${dm##*/}" ;;
     esac
 fi
@@ -388,20 +381,6 @@ else
     note "greeter/video not present - skipped"
 fi
 
-step "ly"
-if [ -f /etc/ly/config.ini ]; then
-    if grep -qx 'allow_empty_password = false' /etc/ly/config.ini; then
-        note "already set"
-    else
-        sudo sed -i 's/^allow_empty_password = true$/allow_empty_password = false/' /etc/ly/config.ini
-        grep -qx 'allow_empty_password = false' /etc/ly/config.ini \
-            || die "could not set allow_empty_password = false in /etc/ly/config.ini"
-        note "allow_empty_password = false"
-    fi
-else
-    note "/etc/ly/config.ini missing - ly not installed?"
-fi
-
 step "dconf"
 if command -v dconf >/dev/null 2>&1; then
     dconf load / < "$NEXT/settings/dconf.ini"
@@ -425,7 +404,7 @@ if [ "${#extra[@]}" -gt 0 ]; then
         if [ -e /etc/systemd/system/display-manager.service ]; then
             dm="$(readlink -f -- /etc/systemd/system/display-manager.service 2>/dev/null || true)"
             case "$dm" in
-                *"/greetd.service"|*"/ly@tty1.service") ;;
+                *"/greetd.service") ;;
                 *)
                     old_dm="${dm##*/}"
                     if sudo systemctl disable "$old_dm" 2>/dev/null; then

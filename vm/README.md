@@ -110,10 +110,10 @@ because the host already had something installed.
 
 ## What this does and does not prove
 
-**Proves:** the `pacman.conf` copy and multilib ordering, all 68 package names
-installing on a clean system, every service enable, the group add, the ly patch,
-`dconf load`, `link.sh`'s symlink-and-backup logic, idempotency, and `check.sh`
-coming back clean.
+**Proves:** the `pacman.conf` copy and multilib ordering, all package names from
+the manifest installing on a clean system, every service enable, the group
+add, the `/etc` files (greetd/PAM), `dconf load`, `link.sh`'s
+symlink-and-backup logic, idempotency, and `check.sh` coming back clean.
 
 **Does not:** niri actually rendering, NVIDIA, the brightness keys,
 Steam/Discord/Brave, or the keyring and commit-signing flow - the VM has no keys
